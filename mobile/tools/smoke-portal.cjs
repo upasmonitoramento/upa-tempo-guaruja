@@ -61,6 +61,8 @@ async function openPortal(browser, role, device) {
         })
         requests.push(`${method} ${pathname}`)
 
+        if (method === 'GET' && ['/cidades','/cidades/admin'].includes(pathname)) return json([{slug:'guaruja',nome:'Guarujá',uf:'SP',estado:'published',quantidadeUnidades:1,unidadesSemDados:0}])
+        if (method === 'GET' && pathname === '/cidades/admin/guaruja/unidades') return json([currentUnit])
         if (method === 'GET' && pathname === '/atendimento') return json([currentUnit])
         if (method === 'GET' && publicLists.includes(pathname)) return json([])
         if (method === 'GET' && pathname === '/admin/avisos/publico') return json(null)
@@ -101,7 +103,7 @@ async function publicFlow(page, setConnected, device) {
     }
     await page.waitForFunction(() => document.querySelector('.unit-detail img.unit-card-photo')?.naturalWidth > 0)
     await detail.getByRole('link', { name: /\(13\)/ }).waitFor()
-    await detail.getByRole('button', { name: 'Abrir rota' }).waitFor()
+    await detail.getByRole('link', { name: 'Abrir rota' }).waitFor()
     await capture(page, device, 'detalhes')
     await detail.getByRole('button', { name: 'Favoritar unidade', exact: true }).click()
     await detail.getByRole('button', { name: 'Remover dos favoritos', exact: true, pressed: true }).waitFor()
@@ -153,7 +155,9 @@ async function checkRole(browser, role, device) {
         if (role === 'admin') {
             await admin.click()
             const adminPanel = page.locator('#adminPanel')
-            await adminPanel.getByRole('heading', { name: 'Painel Administrativo' }).waitFor()
+            await page.locator('#adminHub').getByRole('heading', { name: 'Visão geral', exact:true }).waitFor()
+            if (await page.locator('#adminHub [data-hub-more]').isVisible()) await page.locator('#adminHub [data-hub-more]').click()
+            await page.locator('#adminHub').getByRole('button', { name:'Equipe e acesso', exact:true }).click()
             await adminPanel.getByText('Nenhum usuário encontrado.', { exact: true }).waitFor()
             await capture(page, device, 'administrador')
             const tabs = [
@@ -164,11 +168,11 @@ async function checkRole(browser, role, device) {
                 ['Histórico', 'Nenhum log encontrado.']
             ]
             for (const [name, message] of tabs) {
-                await adminPanel.getByRole('button', { name, exact: true }).click()
+                await page.evaluate(area => selecionarAbaAdmin(area), ({'Usuários':'usuarios','Patrocinadores':'patrocinadores','Anúncios':'anuncios','Espaços':'areasAds','Histórico':'historico'})[name])
                 await adminPanel.getByText(message, { exact: true }).waitFor()
             }
             for (const endpoint of adminLists) assert.ok(requests.includes(`GET ${endpoint}`), endpoint)
-            await adminPanel.getByRole('button', { name: 'Avisos', exact:true }).waitFor()
+            assert.equal(await page.locator('#adminHub [data-hub-section=notices]').count(),1)
             await page.evaluate(() => renderizarUsuariosAdmin([{
                 _id: '692000000000000000000001',
                 nome: '<img src=x onerror="window.adminInjected=true">',

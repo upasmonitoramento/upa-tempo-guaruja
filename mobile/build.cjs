@@ -48,6 +48,8 @@ function nativeSession(source) {
     return source.replace(/\blocalStorage\.(getItem|setItem|removeItem)\((['"])(token|user)\2/g, (_, method, quote, key) =>
         `portalSession.${({ getItem: 'get', setItem: 'set', removeItem: 'delete' })[method]}(${quote}${key}${quote}`)
 }
+fs.copyFileSync(path.join(frontend, 'admin-hub.css'), path.join(output, 'admin-hub.css'))
+fs.writeFileSync(path.join(output, 'admin-hub.js'), nativeSession(fs.readFileSync(path.join(frontend, 'admin-hub.js'), 'utf8')))
 fs.writeFileSync(path.join(output, 'comercial.js'), nativeSession(fs.readFileSync(path.join(frontend, 'comercial.js'), 'utf8')))
 fs.writeFileSync(path.join(output, 'partner-admin.js'), nativeSession(fs.readFileSync(path.join(frontend, 'partner-admin.js'), 'utf8')))
 for (const file of ['partner.css', 'partner.js']) fs.copyFileSync(path.join(frontend, file), path.join(output, file))

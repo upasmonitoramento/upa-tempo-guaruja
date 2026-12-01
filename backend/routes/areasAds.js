@@ -253,7 +253,7 @@ async function buscarAreaCompleta(query, publicView = false) {
 router.get("/publicas", async (req, res) => {
     try {
         const city = req.query.cidade || 'guaruja'
-        if (city !== 'guaruja') return res.status(400).json({ erro: 'Cidade indisponível.' })
+        if ((await require('../services/cityCatalog').cityBySlug(city))?.estado !== 'published') return res.status(400).json({ erro: 'Cidade indisponível.' })
         await garantirAreasPadrao()
         const areas = await buscarAreaCompleta({ status: "ativo", codigo: { $in: codigosPadrao } }, true)
         const areasFiltradas = areas.map(area => {

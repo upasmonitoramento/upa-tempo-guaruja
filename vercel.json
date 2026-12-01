@@ -10,6 +10,7 @@
     }
   },
   "rewrites": [
+    { "source": "/cidades/:path*", "destination": "/api" },
     { "source": "/parceiros/:path*", "destination": "/api" },
     {
       "source": "/comercial/:path*",

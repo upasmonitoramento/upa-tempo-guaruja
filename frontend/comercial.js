@@ -80,7 +80,7 @@
         } catch (error) { status.textContent = error.message }
     }
 
-    async function showPanel(initialTab) {
+    async function showPanel(initialTab, host) {
         fecharMenuUsuario()
         const entryView = document.body.dataset.portalView
         const entryAdminTab = typeof adminAbaAtual === 'string' ? adminAbaAtual : 'usuarios'
@@ -92,15 +92,19 @@
             if (entryView === 'favorites') return portalShowFavorites()
             return mostrarLista()
         }
-        const dialog = document.createElement("dialog")
-        dialog.className = "commercial-dialog"
+        const dialog = document.createElement(host ? "div" : "dialog")
+        dialog.className = host ? "commercial-embedded" : "commercial-dialog"
         dialog.setAttribute("aria-label", "Gestão de publicidade")
         dialog.innerHTML = `<div class="commercial"><header class="commercial-top"><div><p class="commercial-eyebrow">CONECTA SAÚDE · GESTÃO</p><h1>Publicidade</h1></div><button type="button" data-close aria-label="Voltar ao Portal">Voltar ao Portal</button></header>
             <p class="commercial-status" role="status">Carregando painel…</p>
             <div class="commercial-layout"><nav aria-label="Painel comercial">
             <button data-tab="resumo">${icon('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="11" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="18" width="7" height="3" rx="1"/>')}Resumo</button><button data-tab="parcerias">${icon('<path d="M4 21V5l8-3 8 3v16M2 21h20M9 21v-4h6v4M8 7h1m6 0h1M8 11h1m6 0h1"/>')}Parcerias</button><button data-tab="campanhas">${icon('<path d="M4 10h4l12-5v14L8 14H4zM8 14l2 7h4l-2-6M4 10v4"/>')}Campanhas</button>
             </nav><section></section></div></div>`
-        document.body.append(dialog)
+        if (host) {
+            host.replaceChildren(dialog)
+            dialog.close = () => dialog.dispatchEvent(new Event('close'))
+            dialog.showModal = () => {}
+        } else document.body.append(dialog)
         let legacyMount = null, toolLoading = false
         function restoreTools() {
             if (!legacyMount) return
@@ -108,7 +112,7 @@
             for (const [node, place] of legacyMount) { place.replaceWith(node); if (node.id === 'adminPanel') node.style.display = 'none' }
             legacyMount = null
         }
-        dialog.addEventListener("close", () => { restoreTools(); dialog.remove(); if (usedTools) returnToEntry() })
+        dialog.addEventListener("close", () => { restoreTools(); dialog.remove(); if (usedTools && !host) returnToEntry() })
         let proposalNeedsAttention = false
         const mayLeave = () => !(proposalNeedsAttention || legacyMount && document.getElementById('modalAdmin').style.display === 'flex') || confirm('Há um formulário aberto, alterações não salvas ou um link privado recém-criado. Deseja sair desta tela?')
         dialog.querySelector("[data-close]").onclick = () => { if (mayLeave()) dialog.close() }
@@ -119,10 +123,11 @@
         refreshButton.title = "Atualizar dados"
         refreshButton.type = "button"
         dialog.querySelector(".commercial-top").append(refreshButton)
+        if (host) host.portalCleanup = () => { if (!mayLeave()) return false; restoreTools(); dialog.remove(); return true }
         dialog.showModal()
         const status = dialog.querySelector("[role=status]")
         const section = dialog.querySelector("section")
-        let items = []
+        let items = [], campaignCities = [{slug:'guaruja',nome:'Guarujá'}]
         let selected = ["resumo", "parcerias", "campanhas"].includes(initialTab) ? initialTab : "resumo"
         let filter = "todas"
         let search = ""
@@ -174,7 +179,7 @@
             status.textContent = 'Carregando ferramentas…'
             try {
                 restoreTools()
-                await abrirPainelAdmin(area)
+                await (window.portalLegacyAdmin || abrirPainelAdminLegacy)(area)
                 if (!dialog.isConnected) { document.getElementById('adminPanel').style.display = 'none'; returnToEntry(); return }
                 const nodes = ['adminPanel', 'modalAdmin'].map(id => document.getElementById(id))
                 legacyMount = nodes.map(node => { const place = document.createComment('publicidade-tools'); node.before(place); return [node, place] })
@@ -191,6 +196,8 @@
         }
         const load = async () => {
             items = await request("/painel", { admin: true })
+            if(host?.portalCityFilter)items=items.filter(p=>p.cities.some(c=>String(c).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,'-')===host.portalCityFilter))
+            try { const response=await fetch(origin+'/cidades',{cache:'no-store'});if(response.ok)campaignCities=await response.json() }catch{}
             status.textContent = preparation ? "Cobranças reais desligadas. Cortesias e anúncios manuais estão disponíveis. Convites aguardam a conexão do email; propostas pagas dependem da ativação comercial." : sandbox ? "Ambiente de teste. Use dados fictícios." : ""
         }
         async function render(tab) {
@@ -222,7 +229,7 @@
             }
             if (tab === "campanhas") {
                 if (window.renderPartnerReviews) {
-                    await window.renderPartnerReviews(section, { message: text => { status.textContent = text }, legacy: openManualTools, changed: load })
+                    await window.renderPartnerReviews(section, { message: text => { status.textContent = text }, legacy: openManualTools, changed: load, city: host?.portalCityFilter||'' })
                     return
                 }
                 section.innerHTML = `<div class="commercial-card"><h2>Prévia de campanhas</h2><p>Confira o que foi combinado em cada proposta.</p><button data-legacy>Gerenciar anúncios e artes</button></div>
@@ -284,7 +291,7 @@
                 <label>Nome do pacote<input name="packageName" required maxlength="80"></label>
                 <label>Duração<select name="durationDays"><option value="14">2 semanas · 14 dias</option><option value="28">4 semanas · 28 dias</option></select></label>
                 <label>Valor da cobrança (R$)<input name="value" type="number" required min="5" step="0.01"></label>
-                <label>Cidade disponível<input name="cities" value="Guarujá" required readonly></label>
+                <label>Cidades da campanha<select name="cities" multiple required>${campaignCities.map(c=>`<option value="${escape(c.slug)}" ${c.slug===(host?.portalCityFilter||"guaruja")?"selected":""}>${escape(c.nome)}</option>`).join("")}</select></label>
                 <p class="commercial-muted">O início será programado para o próximo dia útil após o pagamento recebido e a aprovação das artes. O pacote define 14 ou 28 dias corridos.</p>
                 <label>Vencimento do Pix<input name="due" required type="date"></label>
                 <fieldset class="commercial-wide"><legend>Posições</legend>${Object.entries(slots).map(([key, value]) => `<label><input type="checkbox" name="positions" value="${key}">${value}</label>`).join("")}</fieldset>
@@ -298,7 +305,7 @@
                     ...Object.fromEntries(fields),
                     cents: Math.round(Number(fields.get("value")) * 100),
                     positions: fields.getAll("positions"),
-                    cities: fields.get("cities").split(",")
+                    cities: fields.getAll("cities")
                 } })
                 await load()
                 showForm = true
@@ -353,5 +360,5 @@
     }
 
     if (root) showProposal()
-    else window.abrirComercial = showPanel
+    else { window.abrirComercial = showPanel; window.abrirComercialLegacy = showPanel }
 })()

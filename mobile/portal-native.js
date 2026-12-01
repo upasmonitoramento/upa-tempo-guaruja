@@ -45,9 +45,9 @@
     })
 
     const info = {
-        about: ['Sobre o projeto', 'O Conecta Saúde reúne endereços, telefones, rotas e informações de demonstração das UPAs e prontos-socorros de Guarujá. É um projeto independente, sem vínculo oficial com as unidades.'],
+        about: ['Sobre o projeto', 'O Conecta Saúde reúne endereços, telefones, rotas e informações disponíveis de UPAs e prontos-socorros 24 horas nas cidades publicadas. Dados de demonstração são identificados; informações de atendimento não conectadas aparecem como não informadas. É um projeto independente, sem vínculo oficial com as unidades.'],
         privacy: ['Política de Privacidade', 'A consulta das unidades não exige conta. Os favoritos ficam neste aparelho. A área da equipe usa as informações da conta cadastrada para autenticação e gestão do portal.' + (config.privacyUrl ? '' : ' A política completa precisa ser validada antes da publicação nas lojas.'), config.privacyUrl, 'Ler a política completa'],
-        terms: ['Termos de Uso', 'Tempos e equipes são exemplos e não representam a situação atual. Confirme os dados com a unidade. Este portal é informativo e não substitui atendimento nem canais oficiais de emergência.'],
+        terms: ['Termos de Uso', 'Dados identificados como demonstração são exemplos e não representam a situação atual. Informações indisponíveis não devem ser interpretadas como fila vazia ou ausência de médicos. Confirme os dados com a unidade. Este portal é informativo e não substitui atendimento nem canais oficiais de emergência.'],
         sponsors: ['Patrocinadores', 'Os espaços comerciais aparecem com a identificação Publicidade. Anúncios com link abrem o endereço do patrocinador fora do aplicativo.'],
         support: ['Ajuda e contato', 'Para confirmar informações de atendimento, use o telefone da unidade nos detalhes. Para recuperar o acesso à sua conta, procure o responsável pelo projeto.', config.whatsappUrl || config.supportUrl, config.whatsappUrl ? 'Abrir WhatsApp' : 'Abrir suporte']
     }
@@ -98,7 +98,8 @@
     function retryNotice() {
         const notice = document.createElement('p')
         notice.className = 'data-note native-offline'
-        notice.append('Sem conexão com o portal. Consulte o diretório salvo; tempos e equipes estão indisponíveis. ')
+        const city = typeof portalCityName === 'function' ? portalCityName() : 'esta cidade'
+        notice.append(unidades.length ? `Sem conexão com o portal. Consulte o diretório salvo de ${city}; tempos e equipes estão indisponíveis. ` : `Sem conexão com o portal. O diretório de ${city} ainda não está armazenado neste aplicativo. Conecte-se à internet para consultar as unidades. `)
         const retry = document.createElement('button')
         retry.className = 'button-secondary'
         retry.textContent = 'Tentar novamente'
@@ -121,9 +122,11 @@
         if (offline) cards.before(retryNotice())
         if (offline) {
             shell.querySelector('.classic-wait-filters')?.remove()
-            shell.querySelector('.classic-hero-eyebrow').textContent = 'Diretório salvo no aplicativo'
-            shell.querySelector('#unidadesTitulo').textContent = 'Unidades de saúde de Guarujá'
-            shell.querySelector('.classic-hero-copy').textContent = 'Consulte os contatos e endereços das unidades.'
+            const city = typeof portalCityName === 'function' ? portalCityName() : 'esta cidade'
+            shell.querySelector('.classic-hero-eyebrow').textContent = unidades.length ? 'Diretório salvo no aplicativo' : 'Conexão necessária'
+            shell.querySelector('#unidadesTitulo').textContent = 'Unidades de saúde de ' + city
+            shell.querySelector('.classic-hero-copy').textContent = unidades.length ? 'Consulte os contatos e endereços das unidades.' : 'O diretório desta cidade ainda não foi armazenado no aplicativo.'
+            if (!unidades.length) cards.replaceChildren()
         }
         for (const card of cards.querySelectorAll('.unit-card')) {
             if (offline) {
@@ -154,16 +157,27 @@
 
     window.portalNativeOnline = () => { offline = false }
     window.portalNativeOffline = async () => {
+        const city = conectaCidade || 'guaruja', generation = portalCityGeneration
+        if (city !== 'guaruja') {
+            unidades = []; portalPhotoAssets = []
+            offline = true; filtroAtendimentoAtual = 'todos'
+            carregarLista()
+            return
+        }
         try {
             const response = await fetch('/images/units.json')
             if (!response.ok) return
-            portalPhotoAssets = await response.json()
-            unidades = portalPhotoAssets.map(({ id, name, originalURL }) => ({ _id: id, upa: name, foto: originalURL }))
+            const photos = await response.json()
+            if (city !== (conectaCidade || 'guaruja') || generation !== portalCityGeneration || !Array.isArray(photos)) return
+            // The packaged legacy photo directory belongs to Guarujá only.
+            portalPhotoAssets = photos.filter(item => !item.cidade || item.cidade === 'guaruja')
+            unidades = portalPhotoAssets.map(({ id, name, originalURL }) => ({ _id: id, upa: name, foto: originalURL, cidade: 'guaruja', dataMode: 'unavailable' }))
             offline = true
             filtroAtendimentoAtual = 'todos'
             carregarLista()
         } catch { /* The portal's connection error remains visible. */ }
     }
+
     atualizarInterfaceUsuario()
     conectaStart()
 })()

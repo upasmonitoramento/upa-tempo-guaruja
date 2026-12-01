@@ -29,14 +29,14 @@ async function requirementsFor(positions) {
     if (requirements.length > 12) throw Object.assign(new Error('O pacote tem formatos demais. Simplifique as dimensões dos espaços.'), { status: 409 })
     return requirements
 }
-function publicationPeriod(days, now = new Date()) {
+function publicationPeriod(days, now = new Date(), cities = ['guaruja']) {
     if (!holidayCalendar) {
         const Holidays = require('date-holidays')
         nationalCalendar = new Holidays('BR')
         holidayCalendar = new Holidays('BR', 'SP')
         // Guarujá's public holidays; optional public-office closures are not business holidays.
         // Source: Diário Oficial, municipal calendar published 09/12/2025.
-        holidayCalendar.setHoliday('01-15', { name: 'Santo Amaro', type: 'public' })
+        // Municipal fixed dates are evaluated per campaign below.
         holidayCalendar.setHoliday('easter -2', { name: 'Paixão de Cristo', type: 'public' })
         holidayCalendar.setHoliday('easter 60', { name: 'Corpus Christi', type: 'public' })
     }
@@ -44,12 +44,15 @@ function publicationPeriod(days, now = new Date()) {
     const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(now)
     let cursor = new Date(day + 'T12:00:00-03:00')
     const additional = (process.env.PARTNER_BUSINESS_HOLIDAYS || '').split(',')
+    const municipal = []
+    if (cities.map(slug).includes('guaruja')) municipal.push('01-15')
+    if (cities.map(slug).includes('santos')) municipal.push('01-26', '09-08')
     for (let i = 0; i < 370; i++) {
         cursor = new Date(+cursor + 86400000)
         const iso = cursor.toISOString().slice(0, 10)
         // State overrides in upstream calendars must not remove a national holiday.
         const holidays = [...(nationalCalendar.isHoliday(cursor) || []), ...(holidayCalendar.isHoliday(cursor) || [])]
-        if (![0, 6].includes(cursor.getUTCDay()) && !holidays.some(h => h.type === 'public') && !additional.includes(iso)) {
+        if (![0, 6].includes(cursor.getUTCDay()) && !holidays.some(h => h.type === 'public') && !additional.includes(iso) && !municipal.includes(iso.slice(5))) {
             const start = new Date(iso + 'T00:00:00-03:00')
             return { start, end: new Date(+start + days * 86400000) }
         }
@@ -66,4 +69,10 @@ function publicEligible(ad, city = 'guaruja', now = new Date()) {
     // A deleted campaign must never turn into an unrestricted legacy advertisement.
     return ad.publicationRevision == null && city === 'guaruja'
 }
-module.exports = { slug, webURL, requirementsFor, positionMap, labels, publicationPeriod, publicEligible }
+async function publishedCities(input) {
+    if (!Array.isArray(input) || !input.length || input.length > 3 || input.some(x => typeof x !== 'string' || x.length > 80)) throw Object.assign(new Error('Selecione entre uma e três cidades publicadas.'), { status: 400 })
+    const values = [...new Set(input.map(slug))]
+    for (const value of values) if ((await require('./cityCatalog').cityBySlug(value))?.estado !== 'published') throw Object.assign(new Error('Cidade indisponível para campanha.'), { status: 400 })
+    return values
+}
+module.exports = { publishedCities, slug, webURL, requirementsFor, positionMap, labels, publicationPeriod, publicEligible }

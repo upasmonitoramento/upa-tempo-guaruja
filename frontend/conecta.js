@@ -1,5 +1,7 @@
 /* Entry, city choice and optional announcements. No media or animation libraries. */
 var conectaCidade = null
+var conectaCidades = [{ slug:'guaruja', nome:'Guarujá', uf:'SP', estado:'published' }]
+var conectaCitiesController = null
 var conectaStarted = false
 var conectaNoticeTimer = null
 var conectaNoticeGeneration = 0
@@ -16,17 +18,51 @@ function conectaSelecionarCidade() {
     portalScrollTop()
 }
 
+function conectaCidadeAtual() {
+    return conectaCidades.find(c => c.slug === conectaCidade) || { slug:conectaCidade || 'guaruja', nome:conectaCidade === 'santos' ? 'Santos' : 'Guarujá', uf:'SP' }
+}
+
+function conectaRenderCities() {
+    const grid = document.querySelector('#conectaCities .city-grid')
+    if (!grid) return
+    grid.replaceChildren()
+    conectaCidades.filter(c => c.estado === 'published').forEach(c => {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'city-tile'; button.dataset.city = c.slug
+        button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 21V7h7V3h11v18M1 21h22M6 11h1m-1 4h1m7-8h3m-3 4h3m-3 4h3M11 21v-4h3v4"/></svg>'
+        const title = document.createElement('strong'); title.textContent = c.nome
+        const caption = document.createElement('span'); caption.textContent = c.uf || 'SP'
+        button.append(title,caption); grid.append(button)
+    })
+}
+
+async function conectaCarregarCidades() {
+    conectaCitiesController?.abort()
+    const controller = new AbortController(); conectaCitiesController = controller
+    const timeout = setTimeout(() => controller.abort(),10000)
+    try {
+        const response = await fetch(`${API}/cidades`,{cache:'no-store',signal:controller.signal})
+        if (!response.ok) throw new Error('Cidades indisponíveis')
+        const rows = await response.json()
+        if (!Array.isArray(rows)) throw new Error('Catálogo inválido')
+        const cities = rows.filter(c => c && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(c.slug) && typeof c.nome === 'string' && c.estado === 'published')
+        if (!cities.length) throw new Error('Catálogo vazio')
+        conectaCidades = cities
+        conectaRenderCities()
+    } catch { /* Only the established Guarujá directory is offered when the city catalog is unavailable. */ }
+    finally { clearTimeout(timeout) }
+}
+
 async function conectaEntrarCidade(id) {
-    if (id !== 'guaruja') return
+    const city = conectaCidades.find(c => c.slug === id && c.estado === 'published')
+    if (!city) return
+    if (typeof portalResetCity === 'function') portalResetCity()
     conectaCidade = id
     document.getElementById('conectaCities').hidden = true
-    document.getElementById('citySwitch').textContent = 'Guarujá ⌄'
+    document.getElementById('citySwitch').textContent = city.nome + ' ⌄'
     mostrarLista()
-    if (!unidades.length) {
-        document.getElementById('lista').innerHTML = '<div class="page-shell empty-state" role="status"><p>Carregando as unidades de Guarujá…</p></div>'
-        await carregarDados()
-    }
-    conectaCarregarAviso()
+    document.getElementById('lista').innerHTML = '<div class="page-shell empty-state" role="status"><p>Carregando as unidades…</p></div>'
+    await carregarDados()
+    if (conectaCidade === id) conectaCarregarAviso()
 }
 
 function conectaStart() {
@@ -37,11 +73,14 @@ function conectaStart() {
     city.inert = true
     city.innerHTML = `<header class="city-brand"><img src="/app-icon-192-v3.png?v=4" width="40" height="40" alt=""><strong>Conecta Saúde</strong></header><section class="city-content"><p class="city-eyebrow">PERTO DE VOCÊ</p><h1 id="conectaCitiesTitle" tabindex="-1">Qual cidade você<br>quer consultar?</h1><p>Escolha para ver as unidades e os serviços disponíveis.</p><div class="city-grid"><button class="city-tile" data-city="guaruja" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 21V7h7V3h11v18M1 21h22M6 11h1m-1 4h1m7-8h3m-3 4h3m-3 4h3M11 21v-4h3v4"/></svg><strong>Guarujá</strong><span>São Paulo</span></button></div><p class="city-footnote">Novas cidades aparecerão aqui quando estiverem disponíveis.</p></section>`
     document.body.append(city)
-    city.querySelector('[data-city]').onclick = event => {
-        const button = event.currentTarget
+    city.querySelector('.city-grid').onclick = event => {
+        const button = event.target.closest('[data-city]')
+        if (!button) return
+        const id = button.dataset.city
         button.classList.add('is-selected')
-        setTimeout(() => conectaEntrarCidade('guaruja'), portalReducedMotion.matches ? 0 : 140)
+        setTimeout(() => conectaEntrarCidade(id), portalReducedMotion.matches ? 0 : 140)
     }
+    conectaCarregarCidades()
     const switcher = document.createElement('button')
     switcher.id = 'citySwitch'
     switcher.type = 'button'
@@ -63,18 +102,7 @@ function conectaStart() {
     }, 60000)
     const finish = () => { splash.remove(); city.inert = false; document.getElementById('conectaCitiesTitle').focus({ preventScroll:true }) }
     setTimeout(finish, portalReducedMotion.matches ? 0 : 1900)
-    const openAdmin = abrirPainelAdmin
-    abrirPainelAdmin = async (...args) => {
-        await openAdmin(...args)
-        const tabs = document.querySelector('#adminPanel .admin-tabs')
-        if (tabs && !document.getElementById('btnAvisos')) {
-            const button = document.createElement('button')
-            button.id = 'btnAvisos'; button.className = 'admin-tab-btn'; button.type = 'button'
-            button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Avisos</span>'
-            button.onclick = conectaEditarAviso
-            tabs.append(button)
-        }
-    }
+
 }
 
 async function conectaCarregarAviso() {
@@ -113,6 +141,7 @@ async function conectaEditarAviso() {
     dialog.querySelector('[data-close]').onclick = () => dialog.close()
     dialog.onclose = () => dialog.remove()
     const form = dialog.querySelector('form'), status = dialog.querySelector('[role=status]')
+    form.elements.cidade.replaceChildren(new Option('Todas as cidades disponíveis','todas'), ...conectaCidades.map(c => new Option(c.nome,c.slug)))
     const headers = { Authorization:localStorage.getItem('token') || '' }
     const buttons = form.querySelectorAll('button')
     buttons.forEach(button => button.disabled = true)

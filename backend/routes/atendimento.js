@@ -1,241 +1,102 @@
-const express = require("express")
+const express = require('express')
+const multer = require('multer')
+const Atendimento = require('../models/atendimento')
+const User = require('../models/User')
+const auth = require('../middlewares/auth')
+const role = require('../middlewares/role')
+const { uploadFotoAtendimento } = require('../middlewares/uploadSeguro')
+const catalog = require('../services/cityCatalog')
 const router = express.Router()
-
-const Atendimento = require("../models/atendimento")
-const auth = require("../middlewares/auth")
-const verificarTipo = require("../middlewares/role")
-const { uploadFotoAtendimento } = require("../middlewares/uploadSeguro")
-
-// ==========================================
-// FUNÇÕES AUXILIARES
-// ==========================================
-function somenteNumeros(valor) {
-    return String(valor || "").replace(/\D/g, "")
-}
-
-function calcularStatusPorTempo(minutos) {
-    const m = Number(minutos || 0)
-
-    if (m <= 25) return "normal"
-    if (m < 70) return "lotado"
-    return "critico"
-}
-
-function formatarTempo(minutos) {
-    const m = Number(minutos || 0)
-
-    if (!m) return "-"
-
-    const horas = Math.floor(m / 60)
-    const resto = m % 60
-
-    if (horas > 0) {
-        if (resto > 0) return `${horas}h ${resto}min`
-        return `${horas}h`
-    }
-
-    return `${m} min`
-}
-
-function parseMedicosPlantao(valor) {
-    try {
-        if (!valor) return []
-
-        let lista = valor
-
-        if (typeof valor === "string") {
-            lista = JSON.parse(valor)
-        }
-
-        if (!Array.isArray(lista)) return []
-
-        return lista
-            .map(medico => ({
-                nome: String(medico.nome || "").trim(),
-                especialidade: String(medico.especialidade || "Clínico Geral").trim()
-            }))
-            .filter(medico => medico.nome || medico.especialidade)
-
-    } catch {
-        return []
-    }
-}
-
-// ==========================================
-// LISTAR ATENDIMENTOS
-// ROTA PÚBLICA
-// ==========================================
-router.get("/", async (req, res) => {
-
-    try {
-
-        if (req.query.cidade && req.query.cidade !== 'guaruja') return res.status(400).json({ erro:'Cidade indisponível.' })
-        const atendimentos = await Atendimento.find({ $or:[{ cidade:'guaruja' },{ cidade:{ $exists:false } }] })
-            .sort({ upa: 1 })
-
-        res.json(atendimentos)
-
-    } catch (err) {
-
-        res.status(500).json({
-            erro: err.message
-        })
-
-    }
-
+const staffFields = multer({ limits: { fields: 20, fieldSize: 40000 } }).none()
+const idValid = value => /^[a-f\d]{24}$/i.test(String(value || ''))
+const structural = ['cidade','upa','endereco','telefone','tipoUnidade','atende24h','statusCadastro','fonteUrl','foto','lat','lng']
+router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next() })
+router.get('/', async (req, res) => {
+    const slug = req.query.cidade || 'guaruja'
+    const city = await catalog.cityBySlug(slug)
+    if (!city || city.estado !== 'published') return res.status(400).json({ erro: 'Cidade indisponível.' })
+    res.json(await catalog.units(slug))
 })
-
-// ==========================================
-// CADASTRAR ATENDIMENTO
-// FUNCIONÁRIO OU ADMIN
-// ==========================================
-router.post(
-    "/",
-    auth,
-    verificarTipo("funcionario", "admin"),
-    uploadFotoAtendimento,
-    async (req, res) => {
-
-        try {
-
-            const {
-                upa,
-                endereco,
-                medico,
-                especialidade,
-                medicosPlantao,
-                tempo_espera,
-                tempo_minutos,
-                lat,
-                lng,
-                foto
-            } = req.body
-
-            if (!upa) {
-                return res.status(400).json({
-                    erro: "Informe o nome da UPA/PAN"
-                })
-            }
-
-            const minutos = Number(somenteNumeros(tempo_minutos || tempo_espera)) || 0
-            const medicos = parseMedicosPlantao(medicosPlantao)
-
-            const atendimento = new Atendimento({
-                upa,
-                endereco,
-                medico: medico || medicos.map(m => m.nome).filter(Boolean).join(", "),
-                especialidade: especialidade || medicos.map(m => m.especialidade).filter(Boolean).join(", "),
-                medicosPlantao: medicos,
-                tempo_espera: tempo_espera || formatarTempo(minutos),
-                tempo_minutos: minutos,
-                status: calcularStatusPorTempo(minutos),
-                lat: lat ? Number(lat) : undefined,
-                lng: lng ? Number(lng) : undefined,
-                foto: req.file ? req.file.filename : (foto || null),
-                data: new Date()
-            })
-
-            await atendimento.save()
-
-            res.json({
-                msg: "Atendimento cadastrado com sucesso",
-                atendimento
-            })
-
-        } catch (err) {
-
-            res.status(500).json({
-                erro: err.message
-            })
-
-        }
-
+function operational(body, existing = {}) {
+    const data = {}
+    let touched = false
+    if (body.dataMode !== undefined) {
+        if (!['unavailable', 'demo', 'manual'].includes(body.dataMode)) throw Object.assign(new Error('Origem dos dados inválida.'), { status: 400 })
+        data.dataMode = body.dataMode; touched = true
     }
-)
-
-// ==========================================
-// ATUALIZAR ATENDIMENTO EXISTENTE
-// FUNCIONÁRIO OU ADMIN
-// ==========================================
-router.put(
-    "/:id",
-    auth,
-    verificarTipo("funcionario", "admin"),
-    uploadFotoAtendimento,
-    async (req, res) => {
-
-        try {
-
-            const atendimento = await Atendimento.findById(req.params.id)
-
-            if (!atendimento) {
-                return res.status(404).json({
-                    erro: "Atendimento não encontrado"
-                })
-            }
-
-            const {
-                upa,
-                endereco,
-                medico,
-                especialidade,
-                medicosPlantao,
-                tempo_espera,
-                tempo_minutos,
-                lat,
-                lng,
-                foto
-            } = req.body
-
-            const minutos = Number(somenteNumeros(tempo_minutos || tempo_espera || atendimento.tempo_minutos || atendimento.tempo_espera)) || 0
-            const medicos = parseMedicosPlantao(medicosPlantao)
-
-            if (upa !== undefined) atendimento.upa = upa
-            if (endereco !== undefined) atendimento.endereco = endereco
-
-            if (medicos.length > 0) {
-                atendimento.medicosPlantao = medicos
-                atendimento.medico = medicos.map(m => m.nome).filter(Boolean).join(", ")
-                atendimento.especialidade = medicos.map(m => m.especialidade).filter(Boolean).join(", ")
-            } else {
-                if (medico !== undefined) atendimento.medico = medico
-                if (especialidade !== undefined) atendimento.especialidade = especialidade
-            }
-
-            atendimento.tempo_minutos = minutos
-            atendimento.tempo_espera = tempo_espera || formatarTempo(minutos)
-            atendimento.status = calcularStatusPorTempo(minutos)
-
-            if (lat !== undefined && lat !== "") atendimento.lat = Number(lat)
-            if (lng !== undefined && lng !== "") atendimento.lng = Number(lng)
-
-            // Se mandar arquivo, troca a foto.
-            // Se mandar URL, troca a foto.
-            // Se não mandar nada, mantém a foto antiga.
-            if (req.file) {
-                atendimento.foto = req.file.filename
-            } else if (foto && String(foto).trim() !== "") {
-                atendimento.foto = String(foto).trim()
-            }
-
-            atendimento.data = new Date()
-
-            await atendimento.save()
-
-            res.json({
-                msg: "Atendimento atualizado com sucesso",
-                atendimento
-            })
-
-        } catch (err) {
-
-            res.status(500).json({
-                erro: err.message
-            })
-
+    if (body.tempo_minutos !== undefined || body.tempo_espera !== undefined) {
+        const raw = body.tempo_minutos !== undefined ? body.tempo_minutos : body.tempo_espera
+        if (raw === null || raw === '') { data.tempo_minutos = null; data.tempo_espera = null; data.status = 'desconhecido' }
+        else {
+            if (typeof raw !== 'number' && (typeof raw !== 'string' || !/^\d+\s*(?:min)?$/.test(raw.trim()))) throw Object.assign(new Error('Informe o tempo em minutos inteiros, ou deixe sem informação.'), { status: 400 })
+            const minutes = typeof raw === 'number' ? raw : Number(raw.trim().replace(/\s*min$/, ''))
+            if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1440) throw Object.assign(new Error('Tempo deve estar entre 0 e 1440 minutos.'), { status: 400 })
+            data.tempo_minutos = minutes; data.tempo_espera = `${minutes} min`; data.status = minutes <= 25 ? 'normal' : minutes < 70 ? 'lotado' : 'critico'
         }
-
+        touched = true
     }
-)
-
+    if (body.medicosPlantao !== undefined) {
+        let doctors = body.medicosPlantao
+        if (typeof doctors === 'string') { try { doctors = JSON.parse(doctors) } catch { throw Object.assign(new Error('Lista de médicos inválida.'), { status: 400 }) } }
+        if (!Array.isArray(doctors) || doctors.length > 100) throw Object.assign(new Error('Lista de médicos inválida.'), { status: 400 })
+        data.medicosPlantao = doctors.map(item => {
+            if (!item || typeof item.nome !== 'string' || !item.nome.trim() || item.nome.length > 160 || item.especialidade !== undefined && (typeof item.especialidade !== 'string' || item.especialidade.length > 120)) throw Object.assign(new Error('Confira nomes e especialidades dos médicos.'), { status: 400 })
+            return { nome: item.nome.trim(), especialidade: item.especialidade?.trim() || 'Clínico Geral' }
+        })
+        data.medico = data.medicosPlantao.map(item => item.nome).join(', ')
+        data.especialidade = data.medicosPlantao.map(item => item.especialidade).join(', ')
+        touched = true
+    } else {
+        for (const key of ['medico','especialidade']) if (body[key] !== undefined) {
+            if (typeof body[key] !== 'string' || body[key].length > 2000) throw Object.assign(new Error('Confira a equipe informada.'), { status: 400 })
+            data[key] = body[key].trim(); touched = true
+        }
+    }
+    if (touched) {
+        data.dataMode = data.dataMode || 'manual'
+        data.data = new Date()
+        if (data.dataMode === 'unavailable') Object.assign(data, { tempo_minutos: null, tempo_espera: null, status: 'desconhecido', medico: '', especialidade: '', medicosPlantao: [], data: null })
+    }
+    return data
+}
+function uploadByRole(req, res, next) {
+    if (req.user.tipo === 'admin') return uploadFotoAtendimento(req, res, next)
+    return staffFields(req, res, error => error ? res.status(400).json({ erro: 'Funcionários atualizam atendimento; imagens são gerenciadas pela administração.' }) : next())
+}
+router.post('/', auth, role('admin'), uploadFotoAtendimento, async (req, res) => {
+    const slug = req.body.cidade || 'guaruja'
+    if (!await catalog.cityBySlug(slug)) return res.status(400).json({ erro: 'Selecione uma cidade cadastrada.' })
+    const data = catalog.unitFields({ ...req.body, ...(req.file ? { foto: req.file.filename } : {}) })
+    const row = await Atendimento.create({ ...data, ...operational(req.body), cidade: slug })
+    res.status(201).json({ msg: 'Unidade cadastrada com sucesso.', atendimento: catalog.unitView(row, slug) })
+})
+router.put('/:id', auth, role('funcionario','admin'), uploadByRole, async (req, res) => {
+    if (!idValid(req.params.id)) return res.status(404).json({ erro: 'Atendimento não encontrado.' })
+    const stored = await Atendimento.findById(req.params.id).lean()
+    const seed = !stored ? require('../data/cities.json').units.find(row => row._id === req.params.id) : null
+    const existing = stored || seed
+    if (!existing) return res.status(404).json({ erro: 'Atendimento não encontrado.' })
+    const city = existing.cidade || 'guaruja'
+    const view = catalog.unitView(existing, city)
+    if (req.body.cidade !== undefined && req.body.cidade !== city) return res.status(400).json({ erro: 'Não é permitido mover uma unidade entre cidades.' })
+    let changes = {}
+    if (req.user.tipo === 'funcionario') {
+        const scope = await User.findById(req.user.id).select('cidadesPermitidas unidadesPermitidas').lean()
+        if (!scope) return res.status(403).json({ erro: 'Não foi possível validar seu vínculo de trabalho.' })
+        const cities = Array.isArray(scope?.cidadesPermitidas) ? scope.cidadesPermitidas : ['guaruja']
+        const unitIds = scope?.unidadesPermitidas || []
+        if (!cities.includes(city) || unitIds.length && !unitIds.some(id => String(id) === String(existing._id))) return res.status(403).json({ erro: 'Seu vínculo não permite atualizar esta unidade.' })
+        for (const key of structural) if (req.body[key] !== undefined && String(req.body[key] ?? '') !== String(view[key] ?? '')) return res.status(403).json({ erro: 'O cadastro da unidade é gerenciado pela administração.' })
+    } else {
+        changes = catalog.unitFields({ ...req.body, ...(req.file ? { foto: req.file.filename } : {}) }, view)
+    }
+    changes = { ...changes, ...operational(req.body, view), cidade: city }
+    const insert = seed ? Object.fromEntries(Object.entries(seed).filter(([key]) => key !== '_id' && !Object.hasOwn(changes, key))) : null
+    const row = await Atendimento.findOneAndUpdate({ _id: req.params.id }, { $set: changes, ...(!stored ? { $setOnInsert: insert } : {}) }, { upsert: !stored, runValidators: true, returnDocument: 'after' })
+    res.json({ msg: 'Atendimento atualizado com sucesso.', atendimento: catalog.unitView(row, city) })
+})
+router.use((error, req, res, next) => {
+    console.error('Atendimento:', error.name)
+    res.status(error.status || 503).json({ erro: error.status ? error.message : 'Não foi possível concluir. Tente novamente.' })
+})
 module.exports = router

@@ -8,6 +8,7 @@ const router = require('./anuncios')
 
 test('publicidade respeita período e parceiro ativo; painel não aceita visitante ou funcionário', async t => {
     process.env.JWT_SECRET = 'chave-efemera-testes-publicidade'
+    t.mock.method(require('../services/cityCatalog'), 'cityBySlug', async slug => ['guaruja','santos'].includes(slug) ? { slug, estado: 'published' } : null)
     const before = new Date(Date.now()-86400000), after = new Date(Date.now()+86400000)
     const rows = [
         {_id:'imagem',tipoMidia:'imagem',patrocinador:{status:'ativo'},dataInicio:before,dataFim:after},

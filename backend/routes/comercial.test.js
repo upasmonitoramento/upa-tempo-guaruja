@@ -43,6 +43,7 @@ test("protege o piloto comercial e exige aceite antes de cobrar", async () => {
 })
 
 for (const production of [false, true]) test(`proposta, aceite e Pix simulado em ${production ? "produção" : "sandbox"}`, async t => {
+    t.mock.method(require('../services/cityCatalog'), 'cityBySlug', async slug => ['guaruja','santos'].includes(slug) ? { slug, estado: 'published' } : null)
     process.env.PORTAL_COMERCIAL_TESTE = "1"
     process.env.JWT_SECRET = "segredo-local-do-teste"
     process.env.ASAAS_SANDBOX_API_KEY = "chave-de-teste"
@@ -149,6 +150,7 @@ for (const production of [false, true]) test(`proposta, aceite e Pix simulado em
 })
 
 test('nova proposta usa 14/28 dias, não cobra e rejeita cidades indisponíveis', async t => {
+    t.mock.method(require('../services/cityCatalog'), 'cityBySlug', async slug => ['guaruja','santos'].includes(slug) ? { slug, estado: 'published' } : null)
     delete process.env.VERCEL_ENV
     process.env.PORTAL_COMERCIAL_TESTE = '1'; process.env.JWT_SECRET = 'quote-local-test'
     const model = mongoose.model('CommercialPartnership')
@@ -168,4 +170,7 @@ test('nova proposta usa 14/28 dias, não cobra e rejeita cidades indisponíveis'
     assert.equal((await post({ ...body, durationDays: 15 })).status, 400)
     assert.equal((await post({ ...body, cities: ['Cidade ainda indisponível'] })).status, 400)
     assert.equal(created.length, 1)
+    assert.equal((await post({ ...body, cities: ['Santos'] })).status, 201)
+    assert.deepEqual(created[1].cities, ['santos'])
+    assert.equal(created.length, 2)
 })

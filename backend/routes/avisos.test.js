@@ -8,6 +8,7 @@ const router=require('./avisos')
 const Notice=mongoose.model('PortalNotice')
 test('avisos são opcionais, agendados e apenas administrador ativo pode publicar',async t=>{
     process.env.JWT_SECRET='test-notice-only-key'
+    t.mock.method(require('../services/cityCatalog'), 'cityBySlug', async slug => ['guaruja','santos'].includes(slug) ? { slug, estado: 'published' } : null)
     let row=null, role='funcionario', writes=0
     t.mock.method(User,'findById',()=>({select:async()=>({tipo:role,status:'ativo'})}))
     t.mock.method(Notice,'findById',async()=>row)

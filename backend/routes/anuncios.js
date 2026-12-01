@@ -124,7 +124,7 @@ router.get("/publicos", async (req, res) => {
             .sort({ createdAt: -1 })
 
         const city = req.query.cidade || 'guaruja'
-        if (city !== 'guaruja') return res.status(400).json({ erro: 'Cidade indisponível.' })
+        if ((await require('../services/cityCatalog').cityBySlug(city))?.estado !== 'published') return res.status(400).json({ erro: 'Cidade indisponível.' })
         const filtrados = anuncios.filter(anuncio => publicEligible(anuncio, city))
 
         res.json(filtrados.map(ad => { const row = ad.toObject ? ad.toObject() : { ...ad }; delete row.partnership; return row }))

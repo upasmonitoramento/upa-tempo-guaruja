@@ -8,7 +8,7 @@ const Partnership = require('../models/CommercialPartnership')
 const { production, apiKey, webhookToken, asaas, refresh } = require('../services/commercialPayments')
 const emailService = require('../config/recoveryEmail')
 const { sendInvite } = require('../services/partnerAccess')
-const { slug } = require('../services/partnerRules')
+const { slug, publishedCities } = require('../services/partnerRules')
 const digest = value => createHash("sha256").update(value).digest("hex")
 const text = (value, limit) => typeof value === "string" ? value.trim().slice(0, limit) : ""
 const terms = "Piloto do Conecta Saúde. A proposta informa o valor, a duração de 14 ou 28 dias e as posições contratadas. As datas indicadas são referências de planejamento. O período começa no próximo dia útil após o valor estar disponível no Asaas e as artes serem aprovadas; a data final será exibida no portal. Alterar artes não renova o período. Uma renovação exige nova proposta e novo pagamento. A exibição depende do aceite e da revisão das artes e do link de destino."
@@ -50,9 +50,8 @@ router.post("/propostas", requireAdmin, async (req, res) => {
     const company = text(req.body.company, 160)
     const email = text(req.body.email, 160).toLowerCase()
     const packageName = text(req.body.packageName, 80)
-    const cities = Array.isArray(req.body.cities) ? [...new Set(req.body.cities.map(city => text(city, 80)).filter(Boolean))] : []
+    const cities = await publishedCities(req.body.cities)
     const slots = Array.isArray(req.body.positions) ? [...new Set(req.body.positions)] : []
-    if (cities.some(city => slug(city) !== 'guaruja')) return res.status(400).json({ erro: 'Por enquanto, somente Guarujá está disponível. Novas cidades serão liberadas quando tiverem unidades e espaços configurados.' })
     if (!company || !packageName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
         !cities.length || cities.length > 3 || !slots.length || !slots.every(slot => positions.includes(slot)) ||
         ![start, end, due].every(validDate) || start > end || due < today() || !Number.isSafeInteger(cents) || cents < 500 || cents > 10000000) {

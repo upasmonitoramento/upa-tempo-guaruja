@@ -1,5 +1,8 @@
 /* Interface pública: sem dependências de animação e sem dados de pacientes. */
 var portalPhotoAssets = []
+var portalDataController = null
+var portalCityGeneration = 0
+var portalMapNotice = null
 var portalAdStates = new Map()
 var portalMapLoading = null
 var portalReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -155,14 +158,64 @@ function portalScrollTop() {
     window.scrollTo({ top: 0, behavior: portalReducedMotion.matches ? 'instant' : 'smooth' })
 }
 
+function portalDataMode(u) {
+    if (['unavailable','demo','manual'].includes(u?.dataMode)) return u.dataMode
+    return !u?.cidade || u.cidade === 'guaruja' ? 'demo' : 'unavailable'
+}
+
+function portalCityName() {
+    return typeof conectaCidadeAtual === 'function' ? conectaCidadeAtual().nome : 'Guarujá'
+}
+
+function portalCoordinates(u) {
+    if (!u || u.lat == null || u.lng == null || u.lat === '' || u.lng === '') return null
+    const lat = Number(u.lat), lng = Number(u.lng)
+    return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat !== 0 || lng !== 0) ? [lat,lng] : null
+}
+
+function portalRouteURL(u) {
+    const coords = portalCoordinates(u)
+    const address = String(u?.endereco || (u?.cidade === 'guaruja' || !u?.cidade ? enderecoDaUnidade(u) : '') || '').trim()
+    const destination = coords ? coords.join(',') : address && address !== 'Endereço ainda não cadastrado' ? address : ''
+    return destination ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(destination) : ''
+}
+
+function portalPhoneMarkup(u) {
+    const explicit = Array.isArray(u.telefone) ? u.telefone : u.telefone ? [u.telefone] : []
+    const phones = explicit.length ? explicit : (!u.cidade || u.cidade === 'guaruja') ? telefoneDaUnidade(u) : []
+    if (!phones.length) return '<p class="data-note">Telefone não informado.</p>'
+    return '<div class="detalhe-telefone-box"><div>TELEFONE</div><div>' + phones.map(phone => {
+        const digits = String(phone).replace(/\D/g,'')
+        return digits.length >= 10 && digits.length <= 13 ? `<a href="tel:${digits.startsWith('55') && digits.length > 11 ? '+' : '+55'}${digits}">${escapeHTML(phone)}</a>` : `<span>${escapeHTML(phone)}</span>`
+    }).join('') + '</div></div>'
+}
+
+function portalResetCity() {
+    portalCityGeneration++
+    clearTimeout(conectaNoticeTimer)
+    conectaNoticeGeneration++
+    document.getElementById('conectaNotice')?.remove()
+    portalDataController?.abort()
+    portalAdObserver?.disconnect()
+    portalAdStates.forEach(state => { clearTimeout(state.timer); state.element.querySelectorAll('video').forEach(video => video.pause()) })
+    portalAdStates.clear()
+    unidades = []; portalPhotoAssets = []; anunciosPublicosCache = []; areasAdsPublicasCache = []
+    portalFavoritesOnly = false; filtroAtendimentoAtual = 'todos'; portalDetailReturn = 'home'
+    document.getElementById('barraUpasMobile')?.replaceChildren()
+    document.querySelectorAll('#adRodape1,#adRodape2').forEach(el => { el.classList.add('vazio'); el.classList.remove('tem-ads'); el.replaceChildren() })
+    if (map) { map.remove(); map = null; markersLayer = null; portalMapNotice = null }
+    document.getElementById('map')?.replaceChildren()
+}
+
 function portalTempo(u) {
+    if (portalDataMode(u) === 'unavailable') return 'Não informado'
     const text = String(u.tempo_espera || '').trim()
     if (text && text !== '-') return text
     return Number.isFinite(u.tempo_minutos) ? (u.tempo_minutos === 0 ? '0 min' : formatarTempo(u.tempo_minutos)) : 'Não informado'
 }
 
 function minutosDaUnidade(u) {
-    if (!u) return NaN
+    if (!u || portalDataMode(u) === 'unavailable') return NaN
     const text = String(u.tempo_espera || '').trim()
     const hours = text.match(/(\d+)\s*h/i)
     const minutes = text.match(/(\d+)\s*min/i)
@@ -172,6 +225,7 @@ function minutosDaUnidade(u) {
 }
 
 function portalMedicos(u) {
+    if (portalDataMode(u) === 'unavailable') return []
     return medicosDaUnidade(u).filter(m => m.nome && !/enfermagem/i.test(m.especialidade || ''))
 }
 
@@ -189,8 +243,8 @@ function portalPhoto(u, first = false, detail = false) {
     return `<img class="unit-card-photo" src="${escapeHTML(src)}" ${srcset} alt="Fachada de ${escapeHTML(nomeCurtoUPA(u))}" width="960" height="640" loading="${first || detail ? 'eager' : 'lazy'}" decoding="async" ${first ? 'fetchpriority="high"' : ''} onerror="this.onerror=null;this.removeAttribute('srcset');this.src='/images/unit-placeholder.svg'">`
 }
 
-function portalAdSlot(id, number, className = '') {
-    return `<div id="${id}" class="ads-slot vazio ${className}"><div class="ads-placeholder"><span class="ads-numero-slot">${number}</span></div></div>`
+function portalAdSlot(id, number, className = '', attributes = '') {
+    return `<div id="${id}" class="ads-slot vazio ${className}" ${attributes}><div class="ads-placeholder"><span class="ads-numero-slot">${number}</span></div></div>`
 }
 
 function carregarLista() {
@@ -198,6 +252,8 @@ function carregarLista() {
     const selected = filtroAtendimentoAtual || 'todos'
     const filtered = ordenarUnidades(unidades.filter(u => (!portalFavoritesOnly || portalFavorites.has(String(u._id))) && (selected === 'todos' || statusDaUnidade(u) === selected)))
     renderizarBarraUpasMobile()
+    const allDemo = unidades.length && unidades.every(u => portalDataMode(u) === 'demo')
+    const hasWait = unidades.some(u => Number.isFinite(minutosDaUnidade(u)))
     const filters = [['normal', 'Até 25 minutos'], ['lotado', 'De 26 minutos até 1h09min'], ['critico', '1h10min ou mais']]
     document.getElementById('lista').innerHTML = `
         <div class="page-shell">
@@ -205,10 +261,10 @@ function carregarLista() {
                 <aside class="ads-side ads-lateral-coluna" aria-label="Publicidade lateral esquerda">${[1,2,3,4].map((n,i) => portalAdSlot(`adLateralEsquerda${i+1}`, n, 'ads-slot-lateral-pequeno')).join('')}</aside>
                 <section class="health-main" aria-labelledby="unidadesTitulo">
                     <section class="classic-health-hero ${portalFavoritesOnly ? 'favorites-hero' : ''}" aria-labelledby="unidadesTitulo">
-                        <p class="classic-hero-eyebrow">Demonstração · tempos e equipes de exemplo</p>
-                        <h1 id="unidadesTitulo" tabindex="-1">${portalFavoritesOnly ? 'Suas unidades favoritas' : 'Saúde de Guarujá ao vivo'}</h1>
-                        <p class="classic-hero-copy">Veja a situação das UPAs e prontos-socorros da cidade por cor de tempo de espera.</p>
-                        <div class="wait-filters classic-wait-filters" role="group" aria-label="Filtrar por tempo de espera de exemplo">
+                        <p class="classic-hero-eyebrow">${allDemo ? "Demonstração · tempos e equipes de exemplo" : "Urgência e emergência · atendimento 24 horas"}</p>
+                        <h1 id="unidadesTitulo" tabindex="-1">${portalFavoritesOnly ? 'Suas unidades favoritas' : 'Saúde de ' + escapeHTML(portalCityName())}</h1>
+                        <p class="classic-hero-copy">${hasWait ? "Consulte as unidades e as informações disponíveis de atendimento." : "Encontre UPAs e prontos-socorros 24 horas. Tempos e equipes ainda não estão conectados."}</p>
+                        <div class="wait-filters classic-wait-filters" role="group" aria-label="Filtrar por tempo de espera" ${hasWait ? "" : 'hidden style="display:none"'}>
                             ${filters.map(([value,label]) => `<button type="button" class="wait-filter filtro-bolinha status-filter-${value} ${value === selected ? 'active' : ''}" aria-label="${label}" title="${label}" aria-pressed="${value === selected}" onclick="filtrarAtendimentos('${value}')"><span class="sr-only">${label}</span></button>`).join('')}
                             ${selected !== 'todos' ? '<button type="button" class="classic-filter-reset" onclick="filtrarAtendimentos(\'todos\')">Voltar para todas</button>' : ''}
                         </div>
@@ -216,14 +272,17 @@ function carregarLista() {
                     <div id="cardsContainer" class="unit-grid">${filtered.length ? filtered.map((u,i) => {
                         const count = portalMedicos(u).length
                         const status = statusDaUnidade(u)
-                        const slot = 11 + ordenarUnidades(unidades).findIndex(item => item._id === u._id)
+                        const index = ordenarUnidades(unidades).findIndex(item => item._id === u._id)
+                        const slot = 11 + index % 5
+                        const cardId = index < 5 ? `adCard${slot}` : `adCard${slot}-${u._id}`
+                        const mode = portalDataMode(u)
                         return `<article id="card-upa-${escapeHTML(u._id)}" class="unit-card">
                             <div class="unit-card-media">${portalPhoto(u,i === 0)}<span class="unit-card-status status-${status}"><i class="status-dot-${status}"></i>${escapeHTML(textoStatusTempo(status))}</span></div>
                             <div class="unit-card-content"><p class="unit-card-kicker">UNIDADE DE ATENDIMENTO</p><h2 class="unit-card-title">${escapeHTML(nomeCurtoUPA(u))}</h2>
-                            <div class="unit-card-metrics"><div class="unit-card-metric">${portalIcon('clock')}<span><small>Espera de exemplo</small><strong>${escapeHTML(portalTempo(u))}</strong></span></div><div class="unit-card-metric">${portalIcon('team')}<span><small>Equipe cadastrada</small><strong>${count ? `${count} ${count === 1 ? 'médico' : 'médicos'}` : 'Não informada'}</strong></span></div></div>
-                            <p class="unit-card-updated">Cadastro de exemplo · ${escapeHTML(portalAtualizacao(u))}</p>
+                            <div class="unit-card-metrics"><div class="unit-card-metric">${portalIcon('clock')}<span><small>${mode === "demo" ? "Espera de exemplo" : "Tempo de espera"}</small><strong>${escapeHTML(portalTempo(u))}</strong></span></div><div class="unit-card-metric">${portalIcon('team')}<span><small>Equipe cadastrada</small><strong>${count ? `${count} ${count === 1 ? 'médico' : 'médicos'}` : 'Não informada'}</strong></span></div></div>
+                            <p class="unit-card-updated">${mode === "demo" ? "Cadastro de exemplo · " + escapeHTML(portalAtualizacao(u)) : mode === "unavailable" ? "Atendimento 24h · tempos e equipes não informados" : "Atualização manual · " + escapeHTML(portalAtualizacao(u))}</p>
                             <button class="unit-card-action" aria-label="Ver detalhes de ${escapeHTML(nomeCurtoUPA(u))}" onclick="verDetalhesPorId('${escapeHTML(u._id)}')">Ver detalhes ${portalIcon('arrow')}</button>
-                            ${portalAdSlot(`adCard${slot}`,slot,'ads-slot-card')}</div></article>`
+                            ${portalAdSlot(cardId,slot,'ads-slot-card',`data-card-ad="${slot}"`)}</div></article>`
                     }).join('') : portalFavoritesOnly ? '<div class="empty-state"><h3>Nenhuma unidade favorita</h3><p>Toque no coração nos detalhes de uma unidade para salvá-la neste aparelho.</p><button onclick="mostrarLista()">Explorar unidades</button></div>' : '<div class="empty-state"><h3>Nenhuma unidade nesta faixa</h3><p>Escolha outro filtro para continuar.</p><button class="button-secondary" onclick="filtrarAtendimentos(\'todos\')">Mostrar todas</button></div>'}</div>
                     ${portalAdSlot('adBannerInferior',17,'ads-slot-banner')}
                 </section>
@@ -234,12 +293,13 @@ function carregarLista() {
 }
 
 function htmlMedicosDetalhe(u) {
-    const staff = medicosDaUnidade(u)
+    const staff = portalDataMode(u) === 'unavailable' ? [] : medicosDaUnidade(u)
     if (!staff.length) return '<p class="data-note">Equipe ainda não informada.</p>'
     return staff.map(m => `<div class="staff-item"><span class="staff-avatar" aria-hidden="true">${portalIcon('team')}</span><div><strong>${escapeHTML(m.nome || 'Nome não informado')}</strong><span>${escapeHTML(m.especialidade || 'Especialidade não informada')}</span><small>Horário do plantão não informado</small></div></div>`).join('')
 }
 
 function verDetalhes(u) {
+    const mode = portalDataMode(u), route = portalRouteURL(u)
     portalDetailReturn = document.body.dataset.portalView === 'map' ? 'map' : portalFavoritesOnly ? 'favorites' : 'home'
     portalSetView('detail')
     limparTimersAds()
@@ -249,13 +309,13 @@ function verDetalhes(u) {
     document.getElementById('lista').innerHTML = `<div class="page-shell unit-detail">
         <div class="detail-topline detail-toolbar"><button class="detail-back" aria-label="Voltar para unidades" onclick="portalBackToUnits()">${portalIcon('back')}</button><span class="detail-context-title">${escapeHTML(nomeCurtoUPA(u))}</span><button type="button" class="detail-favorite" aria-label="${portalFavorites.has(String(u._id)) ? 'Remover dos favoritos' : 'Favoritar unidade'}" aria-pressed="${portalFavorites.has(String(u._id))}" onclick="portalToggleFavorite('${escapeHTML(u._id)}',this)">${portalIcon('heart')}</button></div>
         <article class="detail-grid"><div class="detail-media">${portalPhoto(u,false,true)}</div><div class="detail-body">
-            <p class="detail-example-label">DADOS DE DEMONSTRAÇÃO</p><h1 class="detail-title">${escapeHTML(nomeCurtoUPA(u))}</h1><p class="detail-address">${portalIcon('pin')}${escapeHTML(enderecoDaUnidade(u))}</p>
-            <div class="detail-info-grid"><section class="detail-info"><span>Espera de exemplo</span><strong>${escapeHTML(portalTempo(u))}</strong><small>Não é uma previsão de atendimento.</small></section><section class="detail-info"><span>Pessoas aguardando</span><strong class="info-unavailable">Não informado</strong><small>A integração com a unidade ainda não está ativa.</small></section></div>
-            <div class="detail-contact">${htmlTelefoneDetalhe(u)}</div>
-            <div class="detail-actions"><button class="button-primary" onclick="abrirRota(${Number(u.lat)||0},${Number(u.lng)||0})">${portalIcon('map')} Abrir rota</button><button class="button-secondary" onclick="mostrarMapa()">Ver todas no mapa</button></div>
+            <p class="detail-example-label">${mode === "demo" ? "DADOS DE DEMONSTRAÇÃO" : mode === "manual" ? "INFORMAÇÕES CADASTRADAS PELA EQUIPE" : "UNIDADE DE PRONTO ATENDIMENTO 24H"}</p><h1 class="detail-title">${escapeHTML(nomeCurtoUPA(u))}</h1><p class="detail-address">${portalIcon('pin')}${escapeHTML(enderecoDaUnidade(u))}</p>
+            <div class="detail-info-grid"><section class="detail-info"><span>${mode === "demo" ? "Espera de exemplo" : "Tempo de espera"}</span><strong>${escapeHTML(portalTempo(u))}</strong><small>${mode === "demo" ? "Não é uma previsão de atendimento." : "Confirme diretamente com a unidade."}</small></section><section class="detail-info"><span>Pessoas aguardando</span><strong class="info-unavailable">Não informado</strong><small>A integração com a unidade ainda não está ativa.</small></section></div>
+            <div class="detail-contact">${portalPhoneMarkup(u)}</div>
+            <div class="detail-actions">${route ? `<a class="button-primary" href="${escapeHTML(route)}" target="_blank" rel="noopener">${portalIcon('map')} Abrir rota</a>` : '<span class="data-note">Endereço para rota não informado.</span>'}<button class="button-secondary" onclick="mostrarMapa()">Ver todas no mapa</button></div>
         </div></article>
-        <section class="detail-staff" aria-labelledby="plantaoTitulo"><div class="section-heading"><div><p class="section-kicker">CONHEÇA A EQUIPE</p><h2 id="plantaoTitulo" class="section-title">Plantão cadastrado</h2><p class="section-copy">Nomes e especialidades de exemplo. Presença não confirmada.</p></div></div><div class="staff-list">${htmlMedicosDetalhe(u)}</div></section>
-        <p class="data-note">Registro de demonstração: ${escapeHTML(portalAtualizacao(u))}. Confirme as informações diretamente com a unidade.</p>
+        <section class="detail-staff" aria-labelledby="plantaoTitulo"><div class="section-heading"><div><p class="section-kicker">CONHEÇA A EQUIPE</p><h2 id="plantaoTitulo" class="section-title">Plantão cadastrado</h2><p class="section-copy">${mode === "demo" ? "Nomes e especialidades de exemplo. Presença não confirmada." : mode === "unavailable" ? "Equipe de plantão ainda não informada pela unidade." : "Informações cadastradas manualmente pela equipe."}</p></div></div><div class="staff-list">${htmlMedicosDetalhe(u)}</div></section>
+        <p class="data-note">${mode === "demo" ? "Registro de demonstração: " + escapeHTML(portalAtualizacao(u)) + ". " : mode === "manual" ? "Atualização manual: " + escapeHTML(portalAtualizacao(u)) + ". " : "Dados de localização e cadastro; informações de atendimento ainda indisponíveis. "}Confirme as informações diretamente com a unidade.${u.fonteUrl && /^https:\/\//i.test(u.fonteUrl) ? ` <a href="${escapeHTML(u.fonteUrl)}" target="_blank" rel="noopener">Consultar fonte oficial</a>` : ""}</p>
         ${portalAdSlot('adDetalheUpa',16,'ads-slot-banner')}
     </div>`
     const config = anunciosDaArea('ADS_16')
@@ -264,24 +324,31 @@ function verDetalhes(u) {
 }
 
 async function carregarDados() {
+    portalDataController?.abort()
+    const requestCity = conectaCidade || 'guaruja', generation = portalCityGeneration
     const controller = new AbortController()
+    portalDataController = controller
     const timeout = setTimeout(() => controller.abort(),15000)
     try {
-        const [response, photos] = await Promise.all([fetch(`${API}/atendimento?cidade=guaruja`,{cache:'no-store',signal:controller.signal}),fetch('/images/units.json',{cache:'no-store',signal:controller.signal}).then(r => r.ok ? r.json() : []).catch(() => [])])
+        const [response, photos] = await Promise.all([fetch(`${API}/atendimento?cidade=${encodeURIComponent(requestCity)}`,{cache:'no-store',signal:controller.signal}),fetch('/images/units.json',{cache:'no-store',signal:controller.signal}).then(r => r.ok ? r.json() : []).catch(() => [])])
         if (!response.ok) throw new Error(`Atendimento HTTP ${response.status}`)
-        const data = await response.json()
+        let data = await response.json()
         if (!Array.isArray(data)) throw new Error('Resposta de atendimento inválida')
+        if (portalDataController !== controller || generation !== portalCityGeneration || controller.signal.aborted || requestCity !== (conectaCidade || 'guaruja')) return
+        data = data.filter(unit => unit && (unit.cidade || 'guaruja') === requestCity && unit.statusCadastro !== 'inativo')
         unidades = data
         portalPhotoAssets = Array.isArray(photos) ? photos : []
         carregarLista()
         preencherSelectUPA()
         if (map) atualizarMapa()
         Promise.allSettled([carregarAnunciosPublicos(),carregarAreasAdsPublicas()]).then(() => {
+            if (generation !== portalCityGeneration || requestCity !== (conectaCidade || 'guaruja')) return
             portalIniciarRodape()
             if (document.getElementById('cardsContainer')) iniciarCarrosseisAds()
             else if (document.getElementById('adDetalheUpa')) { const c=anunciosDaArea('ADS_16');renderizarCarrosselAds('adDetalheUpa',c.anuncios,'PUBLICIDADE',0,{...c,numero:16}) }
         })
     } catch (error) {
+        if (portalDataController !== controller || generation !== portalCityGeneration || requestCity !== (conectaCidade || 'guaruja')) return
         console.error('Não foi possível carregar as unidades:',error.name)
         document.getElementById('lista').innerHTML = '<div class="page-shell empty-state" role="status"><h1>Não conseguimos carregar as unidades</h1><p>Verifique sua conexão e tente novamente. As informações de atendimento precisam de internet.</p><button class="button-primary" onclick="carregarDados()">Tentar novamente</button></div>'
     } finally {clearTimeout(timeout)}
@@ -297,6 +364,13 @@ function limparTimersAds() {
             if(portalAdObserver)portalAdObserver.observe(el)
             else {s.visible=true;atualizarAnuncioVisivel(s)}
         } else portalAdStates.delete(el)
+    })
+}
+
+function portalStartCardAds() {
+    document.querySelectorAll('[data-card-ad]').forEach(el => {
+        const number = Number(el.dataset.cardAd), config = anunciosDaArea('ADS_' + String(number).padStart(2,'0'))
+        renderizarCarrosselAds(el.id,config.anuncios,`<span class="ads-numero-slot">${number}</span>`,0,{...config,numero:number})
     })
 }
 
@@ -363,14 +437,17 @@ async function carregarMapa() {
         await portalMapLoading
     }
     if(!map){
-        map=L.map('map').setView([-23.97,-46.25],12)
+        map=L.map('map').setView(conectaCidade === 'santos' ? [-23.96,-46.33] : [-23.97,-46.25],12)
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map)
         markersLayer=L.layerGroup().addTo(map)
         const notice=L.control({position:'topright'})
-        notice.onAdd=()=>{const el=L.DomUtil.create('div','map-demo-note');el.textContent='Demonstração · tempos e equipes de exemplo';return el}
+        notice.onAdd=()=>{const el=L.DomUtil.create('div','map-demo-note');portalMapNotice=el;return el}
         notice.addTo(map)
     }
     atualizarMapa()
+    if (portalMapNotice) portalMapNotice.textContent = unidades.length && unidades.every(u => portalDataMode(u) === 'demo') ? 'Demonstração · tempos e equipes de exemplo' : 'Unidades 24h · atendimento sem integração automática'
+    const points = unidades.map(portalCoordinates).filter(Boolean)
+    if (points.length) map.fitBounds(points,{padding:[30,30],maxZoom:14})
     requestAnimationFrame(()=>map.invalidateSize())
 }
 

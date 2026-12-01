@@ -15,7 +15,14 @@ const MedicoPlantaoSchema = new mongoose.Schema({
 })
 
 const AtendimentoSchema = new mongoose.Schema({
-    cidade: { type:String, default:'guaruja', enum:['guaruja'] },
+    cidade: { type: String, default: 'guaruja', index: true, match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/ },
+    telefone: { type: String, maxlength: 50 },
+    tipoUnidade: { type: String, enum: ['upa', 'pronto-socorro'], default: 'upa' },
+    atende24h: { type: Boolean, default: true },
+    statusCadastro: { type: String, enum: ['ativo', 'inativo'], default: 'ativo' },
+    dataMode: { type: String, enum: ['unavailable', 'demo', 'manual'] },
+    fonteUrl: String,
+    verificadoEm: String,
 
     upa: {
         type: String,
@@ -38,13 +45,13 @@ const AtendimentoSchema = new mongoose.Schema({
 
     tempo_minutos: {
         type: Number,
-        default: 0
+        default: null
     },
 
     status: {
         type: String,
-        enum: ["normal", "lotado", "critico"],
-        default: "normal"
+        enum: ["normal", "lotado", "critico", "desconhecido"],
+        default: "desconhecido"
     },
 
     foto: String,
@@ -60,5 +67,7 @@ const AtendimentoSchema = new mongoose.Schema({
 }, {
     timestamps: true
 })
+
+AtendimentoSchema.index({ cidade: 1, statusCadastro: 1, upa: 1 })
 
 module.exports = mongoose.model("Atendimento", AtendimentoSchema)

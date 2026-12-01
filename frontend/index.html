@@ -8,7 +8,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="preload" href="/outfit.woff2" as="font" type="font/woff2" crossorigin>
     <meta name="theme-color" content="#1554b5">
-    <meta name="description" content="Acompanhe os tempos de espera e a situação das UPAs e prontos-socorros do Guarujá.">
+    <meta name="description" content="Acompanhe os tempos de espera e a situação das unidades de urgência e emergência 24 horas por cidade.">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=4">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=4">
     <link rel="shortcut icon" href="/favicon.ico?v=4">
@@ -1455,6 +1455,8 @@
     <link rel="stylesheet" href="/entry.css?v=1">
     <script src="/comercial.js" defer></script>
     <script src="/partner-admin.js" defer></script>
+    <link rel="stylesheet" href="/admin-hub.css">
+    <script src="/admin-hub.js" defer></script>
     <script src="/pwa.js?v=1" defer></script>
 </head>
 
@@ -1644,12 +1646,12 @@
 
                 <p class="footer-text">
                     Plataforma criada para facilitar o acompanhamento dos tempos de espera,
-                    especialidades e status de atendimento das UPAs e prontos-socorros do Guarujá.
+                    especialidades e informações das unidades de urgência e emergência 24 horas por cidade.
                 </p>
 
                 <p class="footer-text">
-                    Esta versão exibe dados de demonstração. A integração automática com as unidades
-                    ainda não está ativa.
+                    A integração automática com as unidades ainda não está ativa. Dados de demonstração
+                    são identificados nas telas.
                 </p>
             </div>
 
@@ -1972,15 +1974,16 @@
 
 
         async function carregarAnunciosPublicos() {
+            const adsCity = conectaCidade || 'guaruja'
             try {
-                const res = await fetch(`${API}/anuncios/publicos`)
+                const res = await fetch(`${API}/anuncios/publicos?cidade=${encodeURIComponent(conectaCidade || 'guaruja')}`, {cache:'no-store'})
 
                 if (!res.ok) {
                     anunciosPublicosCache = []
                     return
                 }
 
-                anunciosPublicosCache = await res.json()
+                const payload = await res.json(); if ((conectaCidade || 'guaruja') !== adsCity) return; anunciosPublicosCache = payload
             } catch (err) {
                 console.warn("Erro ao carregar anúncios públicos:", err)
                 anunciosPublicosCache = []
@@ -1988,15 +1991,16 @@
         }
 
         async function carregarAreasAdsPublicas() {
+            const adsCity = conectaCidade || 'guaruja'
             try {
-                const res = await fetch(`${API}/areas-ads/publicas`)
+                const res = await fetch(`${API}/areas-ads/publicas?cidade=${encodeURIComponent(conectaCidade || 'guaruja')}`, {cache:'no-store'})
 
                 if (!res.ok) {
                     areasAdsPublicasCache = []
                     return
                 }
 
-                areasAdsPublicasCache = await res.json()
+                const payload = await res.json(); if ((conectaCidade || 'guaruja') !== adsCity) return; areasAdsPublicasCache = payload
             } catch (err) {
                 console.warn("Erro ao carregar áreas públicas de ADS:", err)
                 areasAdsPublicasCache = []
@@ -2118,6 +2122,7 @@
                 0,
                 { ...configBannerInferior, numero: 17 }
             )
+            if (typeof portalStartCardAds === 'function') portalStartCardAds()
         }
 
 
@@ -2169,6 +2174,7 @@
 
 
         function nomeCurtoUPA(u) {
+            if (u.cidade && u.cidade !== 'guaruja') return u.upa || 'Unidade 24 horas'
             const nome = normalizarTextoChave(u ? u.upa : "")
 
             if (nome.includes("enseada") || nome.includes("paulo flavio")) return "UPA Enseada"
@@ -2233,6 +2239,7 @@
         }
 
         function enderecoDaUnidade(u) {
+            if (u.cidade && u.cidade !== 'guaruja') return u.endereco || 'Endereço não informado'
             if (u && u.endereco && String(u.endereco).trim() !== "") return u.endereco
 
             const nome = normalizarTextoChave(u ? u.upa : "")
@@ -2248,6 +2255,7 @@
 
 
         function telefoneDaUnidade(u) {
+            if (u.cidade && u.cidade !== 'guaruja') return u.telefone || ''
             const nome = normalizarTextoChave(u ? u.upa : "")
 
             if (nome.includes("enseada") || nome.includes("paulo flavio")) {
@@ -2566,7 +2574,7 @@
             finally { if (button) button.disabled = false }
         }
 
-        async function abrirPainelAdmin(abaInicial) {
+        async function abrirPainelAdminLegacy(abaInicial) {
             portalSetView('admin')
             limparTimersAds()
             fecharMenuUsuario()
@@ -2735,13 +2743,8 @@
             document.getElementById("anuncioStatus").addEventListener("change", buscarAnunciosAdmin)
             document.getElementById("anuncioPosicao").addEventListener("change", buscarAnunciosAdmin)
 
-            selecionarAbaAdmin(["usuarios", "patrocinadores", "anuncios", "areasAds", "historico"].includes(abaInicial) ? abaInicial : adminAbaAtual)
+            await selecionarAbaAdmin(["usuarios", "patrocinadores", "anuncios", "areasAds", "historico"].includes(abaInicial) ? abaInicial : adminAbaAtual)
 
-            await carregarUsuariosAdmin()
-            await carregarPatrocinadoresAdmin()
-            await carregarAnunciosAdmin()
-            await carregarAreasAdsAdmin()
-            await carregarLogsAdmin()
         }
 
         function selecionarAbaAdmin(aba) {
@@ -2761,6 +2764,9 @@
                     botao.classList.toggle("active", nome === aba)
                 }
             })
+            const loaders = { usuarios: carregarUsuariosAdmin, patrocinadores: carregarPatrocinadoresAdmin, anuncios: carregarAnunciosAdmin, areasAds: carregarAreasAdsAdmin, historico: carregarLogsAdmin }
+            return loaders[aba]?.()
+
         }
 
         async function carregarUsuariosAdmin() {

@@ -2,6 +2,9 @@ const mongoose = require("mongoose")
 const { isOwner } = require("../config/owner")
 
 const UserSchema = new mongoose.Schema({
+    cidadesPermitidas: { type: [String], default: undefined },
+    unidadesPermitidas: { type: [mongoose.Schema.Types.ObjectId], default: undefined },
+
 
     nome: String,
 

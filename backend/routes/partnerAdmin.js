@@ -8,7 +8,7 @@ const Ad = require('../models/Anuncio')
 const Area = require('../models/AreaAds')
 const Log = require('../models/Log')
 const { production, webhookToken } = require('../services/commercialPayments')
-const { slug, positionMap, publicationPeriod, webURL, requirementsFor } = require('../services/partnerRules')
+const { slug, positionMap, publicationPeriod, webURL, requirementsFor, publishedCities } = require('../services/partnerRules')
 const access = require('../services/partnerAccess')
 const { requireEntitlement, fundingMatch, validCourtesy } = require('../services/partnerFunding')
 const campaignMedia = require('../services/partnerCampaignMedia')
@@ -19,6 +19,7 @@ router.use(auth, role('admin'), (req, res, next) => { res.set('Cache-Control', '
 router.get('/revisoes', async (req, res) => {
     const state = ['all', 'draft', 'pending', 'changes', 'approved', 'renewal'].includes(req.query.state) ? req.query.state : 'all'
     const query = state === 'renewal' ? { renewalRequestedAt: { $ne: null } } : { portalVersion: 1, ...(state === 'all' ? {} : { reviewState: state }) }
+    if (req.query.cidade) { const [city] = await publishedCities([req.query.cidade]); query.cities = { $in: [city, ...(city === 'guaruja' ? ['Guarujá'] : [])] } }
     if (req.query.before) {
         if (!idValid(req.query.before)) return res.status(400).json({ erro: 'Página inválida.' })
         query._id = { $lt: req.query.before }
@@ -26,6 +27,7 @@ router.get('/revisoes', async (req, res) => {
     const rows = await Partnership.find(query).select('company email packageName cents cities positions durationDays assets revision reviewState submittedAt campaignStart campaignEnd portalPaused paymentStatus renewalRequestedAt renewalArt fundingType courtesyRevokedAt').sort({ _id: -1 }).limit(21).lean()
     res.json({ items: rows.slice(0, 20), next: rows.length > 20 ? String(rows[19]._id) : null })
 })
+router.get('/cidades', async (req,res) => res.json((await require('../services/cityCatalog').cities()).filter(c=>c.estado==='published').map(c=>({slug:c.slug,nome:c.nome}))))
 router.get('/empresas', async (req, res) => {
     const term = typeof req.query.busca === 'string' ? req.query.busca.trim().slice(0, 80) : ''
     const safe = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -39,9 +41,10 @@ router.post('/cortesias', async (req, res) => {
     if (b.confirmed !== true || !idValid(b.sponsor) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160 || reason.length < 3 || reason.length > 500 || ![14, 28].includes(Number(b.durationDays)) || !positions.length || !positions.every(v => ['card', 'detalhe', 'rodape', 'banner'].includes(v))) return res.status(400).json({ erro: 'Confira empresa, email, duração, espaços e motivo; confirme a concessão sem cobrança.' })
     const sponsor = await Sponsor.findOne({ _id: b.sponsor, status: 'ativo' })
     if (!sponsor) return res.status(409).json({ erro: 'Escolha uma empresa ativa. Cadastre a empresa antes de conceder a cortesia.' })
+    const campaignCities = await publishedCities(b.cities || ['guaruja'])
     const requirements = await requirementsFor(positions)
     const p = await Partnership.create({ company: sponsor.empresaNome, email, representative: sponsor.responsavelNome,
-        packageName: 'Cortesia · ' + (Number(b.durationDays) === 14 ? '2 semanas' : '4 semanas'), cities: ['Guarujá'],
+        packageName: 'Cortesia · ' + (Number(b.durationDays) === 14 ? '2 semanas' : '4 semanas'), cities: campaignCities,
         positions, durationDays: Number(b.durationDays), cents: 0, portalVersion: 1, fundingType: 'courtesy',
         courtesySponsor: sponsor._id, courtesyGrantedBy: req.user.id, courtesyGrantedAt: new Date(), courtesyReason: reason,
         requirements, terms: 'Cortesia autorizada pela administração, sem cobrança. Artes e link sujeitos à revisão. O período começa no próximo dia útil após a aprovação, por 14 ou 28 dias. A cortesia pode ser encerrada pela administração.' })
@@ -94,13 +97,13 @@ async function reviewable(p) {
         throw Object.assign(new Error('A campanha ainda não está pronta para aprovação.'), { status: 409 })
     }
     if (p.campaignEnd && p.campaignEnd <= new Date()) throw Object.assign(new Error('O período contratado encerrou. É necessária uma nova campanha para renovar.'), { status: 409 })
-    if (!p.cities?.length || p.cities.some(c => slug(c) !== 'guaruja')) throw Object.assign(new Error('Por enquanto, somente Guarujá está disponível para publicação. Ajuste a proposta antes de aprovar.'), { status: 409 })
+    await publishedCities(p.cities)
     await requireEntitlement(p)
     const codes = [...new Set(p.requirements.flatMap(r => r.codes))]
     const areas = await Area.find({ codigo: { $in: codes }, status: 'ativo' }).lean()
     if (!codes.length || !p.requirements.every(r => r.codes.every(code => areas.some(a => a.codigo === code && a.larguraPx === r.width && a.alturaPx === r.height && a.posicao === positionMap[r.position])))) throw Object.assign(new Error('Os espaços ou tamanhos foram alterados. Confira a configuração antes de aprovar.'), { status: 409 })
 }
-const periodFor = p => p.campaignStart && p.campaignEnd ? { start: p.campaignStart, end: p.campaignEnd } : publicationPeriod(p.durationDays)
+const periodFor = p => p.campaignStart && p.campaignEnd ? { start: p.campaignStart, end: p.campaignEnd } : publicationPeriod(p.durationDays, new Date(), p.cities)
 router.post('/campanhas/:id/preparar-aprovacao', async (req, res) => {
     const p = req.campaign
     if (req.body.revision !== p.revision) return res.status(409).json({ erro: 'A revisão mudou. Atualize a ficha.' })

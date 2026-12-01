@@ -11,9 +11,9 @@ const router = express.Router()
 router.use((req,res,next) => { res.set('Cache-Control','no-store'); next() })
 router.get('/publico', async (req,res,next) => {
     try {
-        if (req.query.cidade !== 'guaruja') return res.status(400).json({ erro:'Cidade indisponível.' })
+        if ((await require('../services/cityCatalog').cityBySlug(req.query.cidade))?.estado !== 'published') return res.status(400).json({ erro:'Cidade indisponível.' })
         const now = new Date()
-        const item = await Notice.findOne({ _id:'principal', enabled:true, cidade:{ $in:['todas','guaruja'] },
+        const item = await Notice.findOne({ _id:'principal', enabled:true, cidade:{ $in:['todas',req.query.cidade] },
             inicio:{ $lte:now }, $or:[{fim:null},{fim:{$gt:now}}] }).select('titulo mensagem revision')
         res.json(item)
     } catch(error) { next(error) }
@@ -36,7 +36,7 @@ router.put('/', async (req,res,next) => {
         const fim = req.body.fim ? new Date(req.body.fim) : null
         if (typeof enabled !== 'boolean' || typeof titulo !== 'string' || typeof mensagem !== 'string' ||
             titulo.length > 80 || mensagem.length > 500 || (enabled && (!titulo.trim() || !mensagem.trim())) ||
-            !['todas','guaruja'].includes(cidade) || !Number.isFinite(+inicio) || (fim && (!Number.isFinite(+fim) || fim <= inicio))) {
+            !(cidade === 'todas' || (await require('../services/cityCatalog').cityBySlug(cidade))?.estado === 'published') || !Number.isFinite(+inicio) || (fim && (!Number.isFinite(+fim) || fim <= inicio))) {
             return res.status(400).json({ erro:'Confira o título, a mensagem, a cidade e o período do aviso.' })
         }
         const item = await Notice.findOneAndUpdate({ _id:'principal' }, { $set:{ enabled, titulo:titulo.trim(), mensagem:mensagem.trim(), cidade, inicio, fim, revision:randomUUID() } }, { upsert:true, new:true, runValidators:true })

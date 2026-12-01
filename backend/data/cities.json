@@ -1,0 +1,63 @@
+{
+  "cities": [
+    {
+      "slug": "guaruja",
+      "nome": "Guarujá",
+      "uf": "SP",
+      "estado": "published"
+    },
+    {
+      "slug": "santos",
+      "nome": "Santos",
+      "uf": "SP",
+      "estado": "published"
+    }
+  ],
+  "units": [
+    {
+      "_id": "6d0000000000000000000001",
+      "cidade": "santos",
+      "upa": "UPA Central",
+      "endereco": "Rua Joaquim Távora, 260 - Vila Mathias, Santos - SP",
+      "telefone": "(13) 3213-2500",
+      "tipoUnidade": "upa",
+      "atende24h": true,
+      "statusCadastro": "ativo",
+      "dataMode": "unavailable",
+      "fonteUrl": "https://www.santos.sp.gov.br/?q=servico/enderecos-das-unidades",
+      "lat": null,
+      "lng": null,
+      "verificadoEm": "2026-12-01"
+    },
+    {
+      "_id": "6d0000000000000000000002",
+      "cidade": "santos",
+      "upa": "UPA Zona Noroeste",
+      "endereco": "Av. Jovino de Melo, 927 - Bom Retiro, Santos - SP",
+      "telefone": "(13) 3228-3703",
+      "tipoUnidade": "upa",
+      "atende24h": true,
+      "statusCadastro": "ativo",
+      "dataMode": "unavailable",
+      "fonteUrl": "https://www.santos.sp.gov.br/?q=servico/enderecos-das-unidades",
+      "lat": null,
+      "lng": null,
+      "verificadoEm": "2026-12-01"
+    },
+    {
+      "_id": "6d0000000000000000000003",
+      "cidade": "santos",
+      "upa": "UPA Zona Leste",
+      "endereco": "Praça Visconde de Ouro Preto, s/n - Estuário, Santos - SP",
+      "telefone": "(13) 3228-3704",
+      "tipoUnidade": "upa",
+      "atende24h": true,
+      "statusCadastro": "ativo",
+      "dataMode": "unavailable",
+      "fonteUrl": "https://www.santos.sp.gov.br/?q=servico/enderecos-das-unidades",
+      "lat": null,
+      "lng": null,
+      "verificadoEm": "2026-12-01"
+    }
+  ]
+}
