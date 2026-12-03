@@ -31,7 +31,7 @@
                 return
             }
             portalSession.set('token', data.token)
-            portalSession.set('user', JSON.stringify(data.user))
+            salvarUsuarioLocal(data.user)
             atualizarInterfaceUsuario()
             status.textContent = ''
             if (byId('login').style.display !== 'none') mostrarLista()
@@ -45,11 +45,12 @@
     })
 
     const info = {
-        about: ['Sobre o projeto', 'O Conecta Saúde reúne endereços, telefones, rotas e informações disponíveis de UPAs e prontos-socorros 24 horas nas cidades publicadas. Dados de demonstração são identificados; informações de atendimento não conectadas aparecem como não informadas. É um projeto independente, sem vínculo oficial com as unidades.'],
-        privacy: ['Política de Privacidade', 'A consulta das unidades não exige conta. Os favoritos ficam neste aparelho. A área da equipe usa as informações da conta cadastrada para autenticação e gestão do portal.' + (config.privacyUrl ? '' : ' A política completa precisa ser validada antes da publicação nas lojas.'), config.privacyUrl, 'Ler a política completa'],
-        terms: ['Termos de Uso', 'Dados identificados como demonstração são exemplos e não representam a situação atual. Informações indisponíveis não devem ser interpretadas como fila vazia ou ausência de médicos. Confirme os dados com a unidade. Este portal é informativo e não substitui atendimento nem canais oficiais de emergência.'],
+        about: ['Sobre o projeto', 'O Conecta Saúde reúne endereços, telefones, rotas e informações disponíveis de UPAs e prontos-socorros 24 horas nas cidades publicadas. Dados de demonstração são identificados; informações de atendimento não conectadas aparecem como não informadas. É um projeto independente, sem vínculo oficial com as unidades.', config.siteOrigin + '/sobre.html', 'Conhecer o projeto'],
+        privacy: ['Política de Privacidade', 'A consulta das unidades não exige conta. Contas, perfis e parcerias têm tratamentos de dados próprios. Consulte a política completa, seus direitos e o canal de privacidade.', config.privacyUrl || config.siteOrigin + '/privacidade.html', 'Ler a política completa'],
+        terms: ['Termos de Uso', 'Dados de demonstração são exemplos. Informações indisponíveis não significam fila vazia ou ausência de médicos. Confirme os dados com a unidade. Este portal é informativo e não substitui atendimento nem canais oficiais de emergência.', config.siteOrigin + '/termos.html', 'Ler os termos completos'],
+        accessibility: ['Acessibilidade', 'O portal tem navegação por teclado, informações em texto e preferência de movimento reduzido. Consulte os recursos e informe dificuldades de acesso.', config.siteOrigin + '/acessibilidade.html', 'Ver recursos de acessibilidade'],
         sponsors: ['Patrocinadores', 'Os espaços comerciais aparecem com a identificação Publicidade. Anúncios com link abrem o endereço do patrocinador fora do aplicativo.'],
-        support: ['Ajuda e contato', 'Para confirmar informações de atendimento, use o telefone da unidade nos detalhes. Para recuperar o acesso à sua conta, procure o responsável pelo projeto.', config.whatsappUrl || config.supportUrl, config.whatsappUrl ? 'Abrir WhatsApp' : 'Abrir suporte']
+        support: ['Ajuda e contato', 'Para confirmar informações de atendimento, use o telefone da unidade nos detalhes. Para suporte, privacidade ou contato institucional, escreva para upasmonitoramento@gmail.com. Não é um canal de emergência.', config.whatsappUrl || config.supportUrl || config.siteOrigin + '/contato.html', config.whatsappUrl ? 'Abrir WhatsApp' : 'Abrir contato']
     }
     const infoDialog = byId('nativeInfo')
     byId('nativeInfoClose').addEventListener('click', () => infoDialog.close())

@@ -75,6 +75,7 @@ app.use("/cidades", require("./routes/cidades"))
 
 const adminRoutes = require("./routes/admin")
 app.use("/admin/avisos", require("./routes/avisos"))
+app.use("/admin/ajuda", require("./routes/ajuda"))
 app.use("/admin", adminRoutes)
 
 const patrocinadoresRoutes = require("./routes/patrocinadores")

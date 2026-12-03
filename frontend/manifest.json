@@ -26,7 +26,7 @@
     }
   ],
   "id": "/",
-  "description": "Tempos de espera e situação das unidades de saúde do Guarujá.",
+  "description": "Informações sobre unidades públicas de urgência e emergência 24 horas por cidade.",
   "lang": "pt-BR",
   "scope": "/",
   "orientation": "any",

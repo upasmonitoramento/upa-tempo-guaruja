@@ -9,3 +9,5 @@
 
 .hub-label-mobile,.hub-sidebar [data-hub-more]{display:none}
 @media(max-width:760px){.hub-label-desktop{display:none}.hub-label-mobile{display:inline}.hub-sidebar nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}.hub-sidebar nav button{justify-content:center;padding:9px 3px;font-size:11px;gap:5px;min-width:0}.hub-sidebar [data-hub-more]{display:flex}.hub-sidebar [data-secondary]{display:none}.hub-more-open .hub-sidebar [data-secondary]{display:flex;grid-row:2;grid-column:auto;background:#f1f5fb}.hub-more-open .hub-sidebar [data-hub-more]{grid-row:1;grid-column:4}}
+
+@media(max-width:760px){.hub-more-open .hub-sidebar [data-secondary]{grid-row:auto}.hub-more-open .hub-sidebar [data-hub-section=history],.hub-more-open .hub-sidebar [data-hub-section=help]{grid-column:span 2}}

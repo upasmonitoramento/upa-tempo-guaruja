@@ -36,6 +36,7 @@ function portalIcon(name) {
         account: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
         edit: '<path d="m15 4 5 5M4 20l4-1 13-13-4-4L4 15Z"/>',
         grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+        help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4m0 3h.01"/>',
         campaign: '<path d="M3 10h5l12-5v14L8 14H3zM8 14l2 7h4l-2-6"/>',
         logout: '<path d="M10 4H4v16h6m-1-8h12m-4-4 4 4-4 4"/>'
     }
@@ -467,7 +468,7 @@ async function sincronizarPerfilSessao() {
         if (!response.ok || token !== localStorage.getItem('token')) return
         const user = await response.json()
         if (token !== localStorage.getItem('token')) return
-        localStorage.setItem('user', JSON.stringify({ id:user._id || user.id, nome:user.nome, email:user.email, cpf:user.cpf, tipo:user.tipo, foto:user.foto, status:user.status, suspensoAte:user.suspensoAte }))
+        salvarUsuarioLocal(user)
         atualizarInterfaceUsuario()
     } catch { /* Keep the existing session view while offline. */ }
 }
@@ -475,4 +476,10 @@ async function sincronizarPerfilSessao() {
 portalInitNavigation()
 sincronizarPerfilSessao()
 atualizarInterfaceUsuario()
+document.getElementById('portalSkipLink')?.addEventListener('click', event => {
+    event.preventDefault()
+    const view = document.body.dataset.portalView
+    const target = view === 'cities' ? document.getElementById('conectaCitiesTitle') : view === 'admin' ? document.querySelector('#adminHub .hub-content') : view === 'account' ? document.getElementById('portalAccount') : view === 'profile' ? document.getElementById('perfil') : view === 'login' ? document.getElementById('email') : view === 'map' ? document.getElementById('map') : document.getElementById('lista')
+    if (target) { if (!target.hasAttribute('tabindex')) target.tabIndex = -1; target.focus(); target.scrollIntoView({block:'start',behavior:'instant'}) }
+})
 document.addEventListener('DOMContentLoaded', () => conectaStart(), { once:true })

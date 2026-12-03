@@ -59,6 +59,7 @@ async function conectaEntrarCidade(id) {
     conectaCidade = id
     document.getElementById('conectaCities').hidden = true
     document.getElementById('citySwitch').textContent = city.nome + ' ⌄'
+    document.getElementById('citySwitch').setAttribute('aria-label', city.nome + ', trocar cidade selecionada')
     mostrarLista()
     document.getElementById('lista').innerHTML = '<div class="page-shell empty-state" role="status"><p>Carregando as unidades…</p></div>'
     await carregarDados()

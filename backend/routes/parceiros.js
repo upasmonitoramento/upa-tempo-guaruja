@@ -97,7 +97,7 @@ router.post('/link/confirmar', authLimit, async (req, res) => {
     if (p.partnerAccount && String(p.partnerAccount) !== String(account?._id)) return res.status(409).json({ erro: 'A campanha já está vinculada a outra conta.' })
     const consumed = await Token.findOneAndDelete({ _id: token._id, environment: payments.environment(), expires: { $gt: new Date() } })
     if (!consumed) return res.status(410).json({ erro: 'Este link já foi utilizado.' })
-    if (!account) account = await Account.create({ email: token.email, name: p.representative || p.company, password: await bcrypt.hash(req.body.password, 10), environment: payments.environment(), verifiedAt: new Date(), sessionVersion: 0, policyVersion: '2026-11-18', policyAcceptedAt: new Date() })
+    if (!account) account = await Account.create({ email: token.email, name: p.representative || p.company, password: await bcrypt.hash(req.body.password, 10), environment: payments.environment(), verifiedAt: new Date(), sessionVersion: 0, policyVersion: '2026-12-03', policyAcceptedAt: new Date() })
     const bound = await Partnership.updateOne({ _id: p._id, email: token.email, ...fundingMatch(p), portalPaused: { $ne: true }, $or: [{ partnerAccount: null }, { partnerAccount: account._id }] }, { $set: { partnerAccount: account._id, ...(p.fundingType === 'courtesy' && !p.accepted ? { accepted: new Date() } : {}) } })
     if (!bound.matchedCount) return res.status(409).json({ erro: 'Não foi possível vincular a campanha. Solicite outro link.' })
     res.json(session(account))

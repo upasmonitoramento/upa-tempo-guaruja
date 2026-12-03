@@ -1,0 +1,411 @@
+{
+  "title": "Central de ajuda da administração",
+  "updatedAt": "2026-12-03",
+  "version": 1,
+  "description": "Tutoriais do funcionamento atual do Conecta Saúde. Conteúdo restrito a administradores; não é um chatbot de IA.",
+  "contact": {
+    "name": "Ian Salustiano Rodrigues",
+    "email": "upasmonitoramento@gmail.com"
+  },
+  "articles": [
+    {
+      "id": "visao-geral",
+      "category": "Primeiros passos",
+      "title": "Onde encontro cada função?",
+      "summary": "Entenda o painel único de administração e o menu Mais no celular.",
+      "keywords": [
+        "painel",
+        "abas",
+        "menu",
+        "celular",
+        "computador",
+        "inicio",
+        "resumo"
+      ],
+      "steps": [
+        "Entre em Conta → Administração com sua conta administradora.",
+        "Use Visão geral para ver os números e os atalhos. O filtro Cidade limita o acompanhamento quando disponível.",
+        "Em Cidades e unidades, organize o cadastro público. Em Publicidade, gerencie empresas, campanhas, cortesias e artes.",
+        "No celular, Visão geral, Unidades e Publicidade ficam visíveis. Abra Mais para Equipe e acesso, Avisos, Histórico e esta ajuda.",
+        "Antes de sair de uma ficha, salve. Se houver alterações não salvas, confira o aviso de saída."
+      ],
+      "notes": [
+        "O atalho Publicidade da Conta abre a mesma administração, diretamente nessa área."
+      ]
+    },
+    {
+      "id": "cadastrar-cidade",
+      "category": "Cidades e unidades",
+      "title": "Como cadastrar e publicar uma cidade?",
+      "summary": "Prepare a cidade antes de disponibilizá-la no aplicativo.",
+      "keywords": [
+        "cidade",
+        "nova",
+        "publicar",
+        "preparacao",
+        "santos",
+        "guaruja"
+      ],
+      "steps": [
+        "Abra Cidades e unidades → Nova cidade.",
+        "Preencha nome e UF. Escolha um identificador sem acentos, como praia-grande; ele não poderá ser alterado depois.",
+        "Salve como Em preparação. A cidade ainda não aparecerá para o público.",
+        "Abra Ver unidades nessa cidade e cadastre ao menos uma unidade ativa de urgência ou emergência 24 horas.",
+        "Confira as informações e a fonte oficial. Volte a Editar cidade, escolha Publicada e salve.",
+        "Volte à entrada do aplicativo e confira o nome da cidade, suas unidades e os links de rota."
+      ],
+      "notes": [
+        "Uma cidade em preparação fica fora do seletor público. Publicar uma cidade não ativa integração com os sistemas das unidades."
+      ]
+    },
+    {
+      "id": "cadastrar-unidade",
+      "category": "Cidades e unidades",
+      "title": "Como cadastrar ou corrigir uma unidade 24 horas?",
+      "summary": "Nome oficial, endereço, contato, fonte e localização.",
+      "keywords": [
+        "upa",
+        "pan",
+        "pronto",
+        "socorro",
+        "unidade",
+        "endereco",
+        "telefone",
+        "foto",
+        "mapa",
+        "coordenadas"
+      ],
+      "steps": [
+        "Em Cidades e unidades, abra Ver unidades na cidade correta.",
+        "Use Nova unidade ou Editar cadastro. Informe nome oficial, tipo, endereço e telefone.",
+        "Informe o link HTTPS de uma fonte oficial e confirme atendimento 24 horas todos os dias. Não cadastre UBS, vacinação ou ambulatórios de rotina como pronto atendimento.",
+        "Só preencha latitude e longitude se o ponto estiver confirmado. Se não souber, deixe ambos em branco; a rota pode usar o endereço.",
+        "Use uma foto autorizada da própria unidade, quando disponível. Não reutilize uma foto de outra unidade.",
+        "Salve e confira a ficha pública. Para retirar a unidade da listagem sem apagar o cadastro, altere sua situação para Inativa."
+      ],
+      "notes": [
+        "Santos possui divergências entre alguns cadastros oficiais. Não use um marcador aproximado para preencher o espaço. Dados de espera e plantão não são deduzidos do cadastro ou de notícias antigas."
+      ]
+    },
+    {
+      "id": "atendimento",
+      "category": "Cidades e unidades",
+      "title": "Por que a espera ou a equipe aparece como não informada?",
+      "summary": "Cadastro confirmado, demonstração e atendimento ao vivo são coisas diferentes.",
+      "keywords": [
+        "fila",
+        "espera",
+        "medico",
+        "plantao",
+        "tempo",
+        "dados",
+        "indisponivel",
+        "integracao"
+      ],
+      "steps": [
+        "Confira a cidade e a unidade selecionadas.",
+        "Leia a indicação da ficha: dados de demonstração, informações manuais ou atendimento ainda não informado.",
+        "Não preencha zero minutos para representar ausência de informação, nem cadastre um médico como presente sem confirmação.",
+        "A atualização manual de atendimento fica em Conta → Atualizar atendimento e exige permissão para aquela cidade e unidade.",
+        "Para exibição automática, é necessária uma integração autorizada com a fonte da unidade. O cadastro da cidade não cria essa integração."
+      ],
+      "notes": [
+        "Não inserir nomes, documentos, prontuários ou qualquer informação identificável de pacientes. Pessoas aguardando não aparecem no resumo do card; esse campo fica nos detalhes quando houver informação válida."
+      ]
+    },
+    {
+      "id": "cortesia",
+      "category": "Publicidade",
+      "title": "Como publicar um anúncio próprio ou uma cortesia?",
+      "summary": "Divulgação gratuita sem criar Pix ou simular recebimento.",
+      "keywords": [
+        "cortesia",
+        "gratis",
+        "gratuito",
+        "pai",
+        "c7",
+        "arte",
+        "anuncio",
+        "propria"
+      ],
+      "steps": [
+        "Abra Publicidade → Campanhas → Nova cortesia.",
+        "Escolha uma empresa ativa já cadastrada. Para cadastrar a empresa, use a ferramenta Empresas dentro de Campanhas.",
+        "Informe o email do parceiro, o motivo da cortesia, a duração e as cidades e posições onde ela deve aparecer.",
+        "Confirme que é uma cortesia sem cobrança e crie a campanha.",
+        "Na ficha, envie uma arte para cada formato e informe o link de destino, se desejar. Use Enviar para revisão.",
+        "Confira as artes, o destino e as cidades. Use Aprovar e conferir programação; na segunda etapa, revise o resumo e confirme a aprovação."
+      ],
+      "notes": [
+        "A cortesia registra autorização administrativa, não pagamento. Ela não chama o Asaas para liberar a exibição. Uma peça antiga já publicada não é substituída automaticamente ao criar outra campanha."
+      ]
+    },
+    {
+      "id": "formatos-artes",
+      "category": "Publicidade",
+      "title": "Qual tamanho e formato usar nas artes?",
+      "summary": "Use as dimensões indicadas na própria ficha da campanha.",
+      "keywords": [
+        "imagem",
+        "foto",
+        "video",
+        "tamanho",
+        "pixels",
+        "mb",
+        "jpg",
+        "mp4",
+        "upload",
+        "arquivo"
+      ],
+      "steps": [
+        "Abra a campanha e veja os formatos exigidos na ficha ou na aba Artes do portal do parceiro.",
+        "Prepare cada arquivo exatamente nas dimensões indicadas. Os tamanhos dependem dos espaços incluídos na campanha.",
+        "Use JPG, PNG ou WEBP para imagem; para vídeo, MP4 H.264 ou WebM VP8/VP9, com até 15 segundos.",
+        "Cada arquivo pode ter até 4 MB. Se o envio for recusado, confira dimensões, tamanho, duração e formato, sem apenas trocar a extensão do arquivo.",
+        "Envie um arquivo por formato, abra a prévia e confira se os textos e contatos da arte estão legíveis.",
+        "Se quiser um destino de clique, informe um endereço HTTPS correto e revise-o antes de aprovar."
+      ],
+      "notes": [
+        "Se os espaços forem alterados depois da definição dos formatos, a aprovação pode exigir nova conferência. Não remova ou altere espaços de campanhas ativas sem analisar o impacto."
+      ]
+    },
+    {
+      "id": "revisar-campanha",
+      "category": "Publicidade",
+      "title": "Como revisar, aprovar ou solicitar ajuste?",
+      "summary": "Toda publicação passa por conferência e confirmação em duas etapas.",
+      "keywords": [
+        "revisao",
+        "aprovar",
+        "ajuste",
+        "confirmacao",
+        "publicar",
+        "pagamento"
+      ],
+      "steps": [
+        "Em Publicidade → Campanhas, filtre Em revisão e abra a ficha.",
+        "Confira todos os arquivos, os contatos que aparecem na arte, o destino do clique e as cidades selecionadas.",
+        "Se houver erro, descreva o que precisa ser corrigido em Solicitar ajustes ao parceiro e envie.",
+        "Se estiver correto, clique em Aprovar e conferir programação.",
+        "Na segunda etapa, confira empresa, duração, datas, cidades e formatos. Confirme a revisão e use Confirmar aprovação e programação.",
+        "Volte à ficha e confira a programação. Se a revisão mudar ou a confirmação expirar, prepare uma nova conferência."
+      ],
+      "notes": [
+        "Para campanha paga, o servidor confere o recebimento no Asaas. Comprovante ou agendamento não substituem essa confirmação. Para cortesia, a autorização administrativa precisa continuar ativa."
+      ]
+    },
+    {
+      "id": "periodo-encerrar",
+      "category": "Publicidade",
+      "title": "Como funcionam período, troca de arte e encerramento?",
+      "summary": "Acompanhe a programação sem prolongar um período por engano.",
+      "keywords": [
+        "data",
+        "prazo",
+        "14",
+        "28",
+        "duas",
+        "quatro",
+        "semanas",
+        "renovar",
+        "encerrar",
+        "cancelar"
+      ],
+      "steps": [
+        "Leia as datas programadas na ficha da campanha. Os pacotes atuais usam 14 ou 28 dias corridos.",
+        "O primeiro período começa no próximo dia útil aplicável após a liberação e a aprovação das artes.",
+        "Uma troca de arte segue nova revisão e não acrescenta dias ao período existente.",
+        "Para uma nova divulgação após o término, prepare uma nova campanha ou proposta; o pedido de renovação não cria uma cobrança automática.",
+        "Para retirar uma cortesia, use Encerrar cortesia, confira a confirmação e confirme o encerramento.",
+        "Atualize a consulta pública para conferir a situação. Uma tela já aberta pode depender da próxima atualização para refletir o encerramento."
+      ],
+      "notes": [
+        "O lembrete automático pelo WhatsApp e a renovação automática ainda dependem de implementação e configuração. Datas municipais de novas cidades precisam ser conferidas antes de prometer programação automática com seus feriados."
+      ]
+    },
+    {
+      "id": "pagamento-proposta",
+      "category": "Parcerias e pagamentos",
+      "title": "Por que Nova proposta ou cobrança pode estar desativada?",
+      "summary": "Operação manual e cortesia não exigem ativar recebimentos reais.",
+      "keywords": [
+        "pix",
+        "asaas",
+        "cobranca",
+        "nova",
+        "proposta",
+        "desativada",
+        "dinheiro",
+        "recebido"
+      ],
+      "steps": [
+        "Leia a mensagem de situação no topo de Publicidade. O painel informa quando cobranças reais estão desligadas.",
+        "Se a divulgação for gratuita, use Nova cortesia. Não marque um pagamento fictício como recebido.",
+        "Para uma campanha paga, crie a proposta quando a operação comercial estiver habilitada e acompanhe o aceite e a emissão da cobrança.",
+        "Confira o status pela consulta ao Asaas. Um Pix agendado ou uma imagem de comprovante não libera a campanha.",
+        "Se houver divergência de valor, titularidade ou situação, suspenda a decisão de publicação e confira a cobrança no provedor.",
+        "A ativação de pagamentos é uma tarefa de configuração e homologação do responsável técnico; não compartilhe chaves de API pelo chat ou pela arte do anúncio."
+      ],
+      "notes": [
+        "Comprar um domínio ou publicar uma cidade não ativa cobrança real. Valores e saldos de ambiente Sandbox são testes."
+      ]
+    },
+    {
+      "id": "acesso-parceiro",
+      "category": "Parcerias e pagamentos",
+      "title": "Como o parceiro cria o acesso?",
+      "summary": "Email validado e senha própria, separados da conta administradora.",
+      "keywords": [
+        "parceiro",
+        "login",
+        "senha",
+        "convite",
+        "email",
+        "acesso",
+        "validar",
+        "cadastro"
+      ],
+      "steps": [
+        "Confira o email na parceria paga elegível ou na cortesia autorizada.",
+        "Na ficha da campanha, use Enviar acesso por email quando o serviço de envio estiver conectado.",
+        "O parceiro abre o convite recebido no próprio email e cria a senha no site. Não escolha uma senha fixa para ele.",
+        "Se já existir uma conta de parceiro para esse email, ele precisa entrar nela para vincular a campanha.",
+        "Depois, ele usa Conta → Portal do parceiro e entra com email e senha para acessar somente suas campanhas.",
+        "Se o sistema informar envio de email ainda não conectado, conclua a configuração do remetente antes de prometer a entrega."
+      ],
+      "notes": [
+        "A conta de parceiro é separada da conta de administrador, mesmo quando usa o mesmo email. Não envie senha, token ou link privado de convite em publicidade pública."
+      ]
+    },
+    {
+      "id": "vincular-equipe",
+      "category": "Equipe e segurança",
+      "title": "Como limitar um funcionário às cidades e unidades corretas?",
+      "summary": "Dê somente o acesso necessário para atualizar atendimento.",
+      "keywords": [
+        "funcionario",
+        "equipe",
+        "permissao",
+        "acesso",
+        "vinculo",
+        "cidade",
+        "unidade"
+      ],
+      "steps": [
+        "Abra Equipe e acesso. No celular, essa área fica em Mais.",
+        "Use Vincular funcionário a cidades e unidades e escolha uma conta de funcionário.",
+        "Marque as cidades em que ele pode atualizar atendimento.",
+        "Se necessário, selecione unidades específicas dentro dessas cidades. Sem unidades específicas, o vínculo cobre as unidades das cidades marcadas.",
+        "Confira e salve. Sem cidades marcadas, as atualizações ficam bloqueadas.",
+        "Teste o acesso com a conta correspondente. O vínculo não transforma funcionário em administrador e não libera publicidade."
+      ],
+      "notes": [
+        "Funcionários antigos sem vínculo novo permanecem limitados a Guarujá. Não compartilhe a conta administradora para contornar uma restrição de acesso."
+      ]
+    },
+    {
+      "id": "avisos",
+      "category": "Comunicação",
+      "title": "Como publicar um aviso de manutenção?",
+      "summary": "Uma comunicação curta, opcional e que pode ser fechada pelo visitante.",
+      "keywords": [
+        "aviso",
+        "manutencao",
+        "mensagem",
+        "horario",
+        "comunicado"
+      ],
+      "steps": [
+        "Abra Avisos no painel; no celular, use Mais → Avisos.",
+        "Clique em Editar aviso e escreva um título e uma mensagem objetiva.",
+        "Escolha a cidade de exibição ou Todas as cidades disponíveis.",
+        "Defina o início e, se necessário, o fim da exibição. Confira o fuso horário do aparelho utilizado.",
+        "Ative Exibir aviso e salve. O visitante pode fechar no X; o aviso também fecha após sete segundos.",
+        "Quando não for mais necessário, volte ao editor e desative o aviso."
+      ],
+      "notes": [
+        "O painel mantém uma configuração de aviso por vez; salvar outro substitui a anterior. Publicar um aviso não coloca o site em manutenção e não interrompe o atendimento das unidades."
+      ]
+    },
+    {
+      "id": "privacidade-solicitacao",
+      "category": "Privacidade e atendimento",
+      "title": "Como tratar uma solicitação de privacidade?",
+      "summary": "Receba, registre e encaminhe o pedido com cuidado, sem recolher dados desnecessários.",
+      "keywords": [
+        "lgpd",
+        "privacidade",
+        "excluir",
+        "exclusao",
+        "corrigir",
+        "titular",
+        "dados",
+        "email"
+      ],
+      "steps": [
+        "Oriente a pessoa a escrever para upasmonitoramento@gmail.com, descrevendo o pedido e a conta a que se refere.",
+        "Registre a data, o tipo de solicitação e o acompanhamento em controle restrito do responsável. Este painel ainda não tem um sistema automático de protocolos LGPD.",
+        "Antes de revelar ou alterar dados de uma conta, valide a identidade por um meio proporcional ao risco. Não use apenas saber um CPF como prova de titularidade.",
+        "Localize somente os registros necessários e encaminhe a análise ao responsável Ian Salustiano Rodrigues. Não exponha dados no Histórico público ou em uma arte de anúncio.",
+        "Avalie as obrigações de guarda aplicáveis antes de eliminar informações fiscais ou contratuais. Não prometa apagar todos os registros imediatamente.",
+        "Responda pelo canal adequado e registre a conclusão de forma restrita, respeitando os prazos legais aplicáveis."
+      ],
+      "notes": [
+        "Não solicite senha, chave de API ou prontuário. Não peça documento completo por padrão. Este roteiro operacional não substitui a análise jurídica dos casos concretos."
+      ]
+    },
+    {
+      "id": "relatar-problema",
+      "category": "Equipe e segurança",
+      "title": "O que enviar ao suporte quando algo não funciona?",
+      "summary": "Informe o necessário para reproduzir o problema sem expor dados pessoais.",
+      "keywords": [
+        "erro",
+        "bug",
+        "problema",
+        "suporte",
+        "ajuda",
+        "falha",
+        "nao",
+        "funciona"
+      ],
+      "steps": [
+        "Anote a área, a cidade e a ação que estava tentando concluir.",
+        "Informe data e horário aproximados, tipo de aparelho e navegador.",
+        "Se possível, escreva os passos e a mensagem exata de erro. Não repita cliques de pagamento ou aprovação sem conferir a situação.",
+        "Se enviar captura de tela, oculte CPF/CNPJ completo, dados de outras pessoas, tokens, senhas e chaves.",
+        "Use upasmonitoramento@gmail.com para relatar o problema. Enquanto isso, preserve uma arte ou um formulário original em local privado, se ainda não tiver sido salvo.",
+        "Se suspeitar de acesso indevido ou exposição de dados, interrompa o compartilhamento e avise o responsável imediatamente para avaliar as medidas necessárias."
+      ],
+      "notes": [
+        "Não existe garantia de resposta instantânea nem canal de emergência médica por este suporte. Dados de pacientes não devem ser inseridos no portal ou no relato."
+      ]
+    },
+    {
+      "id": "prefeitura",
+      "category": "Apresentação institucional",
+      "title": "O que preparar antes de apresentar o portal à prefeitura?",
+      "summary": "Demonstre funcionamento e responsabilidades, sem confundir apresentação com contratação.",
+      "keywords": [
+        "prefeitura",
+        "contrato",
+        "licitacao",
+        "edital",
+        "profissional",
+        "documentos",
+        "parceria"
+      ],
+      "steps": [
+        "Mostre o escopo real: informação pública por cidade, origem dos dados e distinção entre demonstração, atualização manual e integração.",
+        "Confira as páginas públicas de apresentação, privacidade, termos, acessibilidade e canais de contato. Não use selo de aprovação ou vínculo oficial sem autorização.",
+        "Prepare evidências de testes, segurança, acessos, disponibilidade e suporte que de fato existam. Não declare certificação de LGPD ou acessibilidade por ter publicado um texto.",
+        "Defina com o órgão a finalidade, os indicadores agregados necessários e as responsabilidades de cada parte antes de integrar dados.",
+        "Analise o procedimento aplicável e os requisitos do edital ou instrumento de parceria: habilitação e documentos não são substituídos pela aparência do site.",
+        "Organize uma apresentação e proposta de escopo com o responsável e assessoria competente. O painel não envia proposta oficial, assina contrato nem garante contratação."
+      ],
+      "notes": [
+        "CNPJ, regularidade, capacidade técnica, condições de suporte e tratamento de dados devem ser demonstrados conforme a situação e o instrumento aplicável. Não cadastrar informação fictícia para preencher uma exigência."
+      ]
+    }
+  ]
+}

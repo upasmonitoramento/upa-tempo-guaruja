@@ -1,0 +1,147 @@
+/* Conecta Saúde: restrained public finish, no layout or administration changes.
+   Decorative motion is finite and uses only opacity/transform. */
+#conectaCities {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: linear-gradient(145deg, #f7faff 0%, #f4f8fe 55%, #f2faf8 100%);
+}
+#conectaCities::before,
+#conectaCities::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    width: min(520px, 90vw);
+    aspect-ratio: 1;
+    border-radius: 50%;
+}
+#conectaCities::before {
+    top: -150px;
+    right: -100px;
+    background: radial-gradient(circle, #1554b514 0%, #2675dc0b 45%, transparent 72%);
+    animation: conecta-light-blue 4.8s ease-out 1 both;
+}
+#conectaCities::after {
+    top: 25%;
+    left: -220px;
+    background: radial-gradient(circle, #06aa7910 0%, #06aa7905 45%, transparent 72%);
+    animation: conecta-light-green 5.4s ease-out 1 both;
+}
+#conectaCities .city-brand,
+#conectaCities .city-content { position: relative; }
+#conectaCities .city-brand strong { font-weight: 720; }
+#conectaCities .city-eyebrow { color: #1554b5; }
+#conectaCities .city-tile {
+    background: linear-gradient(150deg, #ffffff, #fbfdff);
+    border-color: #d5e2f1;
+    box-shadow: 0 8px 26px #153b6807, inset 0 1px #ffffff;
+    transition: transform .16s ease-out;
+}
+#conectaCities .city-tile:hover,
+#conectaCities .city-tile.is-selected {
+    background: #edf4ff;
+    border-color: #1554b5;
+    box-shadow: 0 10px 28px #1554b510;
+}
+#conectaCities .city-tile:focus-visible {
+    outline: 3px solid #1554b5;
+    outline-offset: 4px;
+}
+#conectaSplash {
+    overflow: hidden;
+    isolation: isolate;
+    background: linear-gradient(135deg, #124da8 0%, #1554b5 60%, #1559b6 100%);
+}
+#conectaSplash::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    width: min(560px, 115vw);
+    aspect-ratio: 1;
+    right: -35%;
+    top: 12%;
+    border-radius: 50%;
+    background: radial-gradient(circle, #18d0a51c, #2e83e515 45%, transparent 72%);
+    animation: conecta-splash-light 1.5s ease-out 1 both;
+}
+/* Preserve the final approved brand geometry; reveal with compositor-only properties. */
+#conectaSplash .splash-brand span {
+    max-width: 280px;
+    padding-left: 10px;
+    opacity: 1;
+    animation: conecta-name-enter .6s cubic-bezier(.16,1,.3,1) .35s both;
+}
+body:not([data-portal-view="admin"]) .topbar,
+body:not([data-portal-view="admin"]) .portal-bottom-nav {
+    background: #ffffff;
+}
+body:not([data-portal-view="admin"]) .topbar {
+    border-bottom-color: #dfe8f3;
+    box-shadow: 0 2px 12px #17314f04;
+}
+body:not([data-portal-view="admin"]) .classic-health-hero {
+    background: linear-gradient(115deg, #124da8, #1554b5 70%, #165bb7);
+}
+body:not([data-portal-view="admin"]) .unit-card {
+    border-color: #dce5f0;
+    box-shadow: 0 6px 22px #17314f04;
+}
+@supports ((backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px))) {
+    body:not([data-portal-view="admin"]) .topbar,
+    body:not([data-portal-view="admin"]) .portal-bottom-nav {
+        background: #fffffff2;
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+    }
+}
+@keyframes conecta-light-blue {
+    from { opacity: 0; transform: translate3d(30px, -16px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes conecta-light-green {
+    from { opacity: 0; transform: translate3d(-20px, 28px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes conecta-splash-light {
+    from { opacity: 0; transform: translate3d(25px, 20px, 0) scale(.94); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes conecta-name-enter {
+    from { opacity: 0; transform: translate3d(10px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    #conectaCities::before, #conectaCities::after,
+    #conectaSplash::before, #conectaSplash .splash-brand,
+    #conectaSplash .splash-brand span { animation: none !important; }
+    #conectaCities .city-tile { transition: none !important; transform: none; }
+    #conectaSplash { display: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+    body:not([data-portal-view="admin"]) .topbar,
+    body:not([data-portal-view="admin"]) .portal-bottom-nav {
+        background: #ffffff;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+@media (forced-colors: active) {
+    #conectaCities { background: Canvas; color: CanvasText; }
+    #conectaCities::before, #conectaCities::after, #conectaSplash::before { display: none; }
+    #conectaCities .city-brand, #conectaCities .city-eyebrow,
+    #conectaCities .city-tile, #conectaCities .city-tile svg { color: ButtonText; }
+    #conectaCities .city-tile { background: ButtonFace; border-color: ButtonText; box-shadow: none; }
+    #conectaCities .city-tile:focus-visible { outline-color: Highlight; }
+    body:not([data-portal-view="admin"]) .topbar,
+    body:not([data-portal-view="admin"]) .portal-bottom-nav,
+    body:not([data-portal-view="admin"]) .unit-card {
+        background: Canvas;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        box-shadow: none;
+    }
+}
+
+.portal-skip-link{position:fixed;z-index:100000;top:10px;left:12px;padding:12px 16px;background:#fff;color:#124b9f;border:2px solid #1554b5;border-radius:8px;transform:translateY(-180%);font:600 14px Outfit,system-ui,sans-serif}.portal-skip-link:focus{transform:none;outline:3px solid #79a6e3;outline-offset:2px}.auth-field-label{display:block;text-align:left;color:#243c56;font:500 13px Outfit,system-ui,sans-serif;margin:12px 0 6px}.auth-legal-note{font-size:12px;line-height:1.6;color:#526780;text-align:left}.auth-legal-note a{color:#144fa6;text-decoration:underline}#login .link-btn{display:block;width:100%;min-height:44px;background:transparent!important;color:#144fa6!important;border:0;box-shadow:none;font:600 14px Outfit,system-ui,sans-serif;text-align:center;text-decoration:underline}#adminHub .hub-content:focus-visible{outline:2px solid #1554b5;outline-offset:5px}a:focus-visible,button:focus-visible{outline-offset:3px}

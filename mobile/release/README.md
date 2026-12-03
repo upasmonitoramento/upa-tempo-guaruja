@@ -1,8 +1,14 @@
-# Lançamento do Saúde em Tempo Real
+# Lançamento do Conecta Saúde
 
 Plano de execução para Android e iPhone. Este diretório contém materiais editáveis, não representa aprovação das lojas. Preparação iniciada em 10/11/2026.
 
-## Atualização de 10/11/2026
+## Estado de 03/12/2026
+
+O projeto agora se chama Conecta Saúde e tem diretório por cidade, favoritos locais, portal separado de parceiros e ajuda administrativa. As páginas institucionais atuais estão em `frontend/` e seus links constam em [Política e suporte](legal/README.md). Titular e contato público confirmados: Ian Salustiano Rodrigues e `upasmonitoramento@gmail.com`.
+
+O conteúdo abaixo datado de 10/11/2026 é histórico de planejamento. Ele não comprova o estado atual do binário, não é orçamento vigente e não determina ausência de criação de conta. A infraestrutura atual usa MongoDB Atlas e Cloudflare R2; migração ou pagamento de Supabase não foi definido como requisito. Antes de envio às lojas, conferir [Compilação](compilacao.md), todos os fluxos de conta (inclusive parceiros), exclusão aplicável, permissões, dados e testes em aparelhos. Nenhuma loja foi submetida ou aprovada por este kit.
+
+## Histórico de planejamento de 10/11/2026
 
 - **Escopo em preparação:** portal aprovado empacotado localmente com navegação, mapa, detalhes e anúncios contextuais. A consulta é pública. O login é para contas já provisionadas de administradores e funcionários. Não oferecer criação de conta no app nem encaminhar para esse fluxo fora dele. Favoritos locais estão planejados.
 - **Validado:** a API pública respondeu em HTTPS com cinco unidades para as origens Android e iOS no teste em rede CAASP. As fichas, declarações e artes estão preparadas como rascunhos. Testes da interface pública anterior não validam o novo pacote com portal e login.

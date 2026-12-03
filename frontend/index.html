@@ -1457,10 +1457,14 @@
     <script src="/partner-admin.js" defer></script>
     <link rel="stylesheet" href="/admin-hub.css">
     <script src="/admin-hub.js" defer></script>
+    <link rel="stylesheet" href="/admin-help.css">
+    <script src="/admin-help.js" defer></script>
+    <link rel="stylesheet" href="/polish.css">
     <script src="/pwa.js?v=1" defer></script>
 </head>
 
 <body>
+    <a href="#lista" id="portalSkipLink" class="portal-skip-link">Pular para o conteúdo</a>
 
     <div class="site-soft-glow"></div>
 
@@ -1516,7 +1520,7 @@
             Atendimento</button>
     </div>
 
-    <div id="lista" class="container"><div class="page-shell empty-state" role="status"><p>Carregando as unidades…</p></div></div>
+    <div id="lista" class="container" tabindex="-1" role="main"><div class="page-shell empty-state" role="status"><p>Carregando as unidades…</p></div></div>
     <div id="map"></div>
 
     <div id="formulario" class="container" style="display:none;">
@@ -1556,35 +1560,40 @@
             <button onclick="fazerLogin()">Entrar</button>
             <a class="link-btn" href="/parceiro.html">Entrar como parceiro</a>
 
-            <div class="link-btn" onclick="mostrarCadastro()">Criar conta</div>
+            <button type="button" class="link-btn" onclick="mostrarCadastro()">Criar conta</button>
 
-            <div class="link-btn" onclick="mostrarRedefinirSenha()">
-                Esqueci minha senha
-            </div>
+            <button type="button" class="link-btn" onclick="mostrarRedefinirSenha()">Esqueci minha senha</button>
         </div>
 
         <div id="cadastroBox" class="auth-box" style="display:none;">
             <h2>Criar Conta</h2>
 
+            <label class="auth-field-label" for="nomeCadastro">Nome completo</label>
             <input id="nomeCadastro" placeholder="Nome completo" autocomplete="name">
-            <input id="emailCadastro" placeholder="Email" autocomplete="email">
+            <label class="auth-field-label" for="emailCadastro">Email</label>
+            <input id="emailCadastro" type="email" placeholder="Email" autocomplete="email">
+            <label class="auth-field-label" for="senhaCadastro">Senha (mínimo 8 caracteres)</label>
             <input id="senhaCadastro" type="password" placeholder="Senha (mínimo 8 caracteres)"
                 autocomplete="new-password" minlength="8"
                 oninput="validarSenhaVisual('senhaCadastro', 'msgSenhaCadastro')">
             <div id="msgSenhaCadastro" class="password-msg">A senha precisa ter no mínimo 8 caracteres.</div>
+            <label class="auth-field-label" for="cpfCadastro">CPF</label>
             <input id="cpfCadastro" placeholder="000.000.000-00" maxlength="14">
 
+            <p class="auth-legal-note">Consulte os <a href="/termos.html" target="_blank" rel="noopener">Termos de uso</a> e o <a href="/privacidade.html" target="_blank" rel="noopener">Aviso de privacidade</a> antes de criar a conta.</p>
             <button onclick="registrar()">Cadastrar</button>
 
-            <div class="link-btn" onclick="voltarLogin()">Voltar</div>
+            <button type="button" class="link-btn" onclick="voltarLogin()">Voltar</button>
         </div>
 
         <div id="redefinirBox" class="auth-box" style="display:none;">
             <h2>Redefinir Senha</h2>
 
-            <input id="emailRedefinir" placeholder="Email cadastrado" autocomplete="email">
+            <label class="auth-field-label" for="emailRedefinir">Email cadastrado</label>
+            <input id="emailRedefinir" type="email" placeholder="Email cadastrado" autocomplete="email">
             <button type="button" onclick="solicitarRedefinicao()">Enviar código para meu email</button>
             <input id="cpfRedefinir" placeholder="Cole o código recebido por email" autocomplete="one-time-code" maxlength="64" aria-label="Código de recuperação">
+            <label class="auth-field-label" for="novaSenhaRedefinir">Nova senha (mínimo 8 caracteres)</label>
             <input id="novaSenhaRedefinir" type="password" placeholder="Nova senha (mínimo 8 caracteres)"
                 autocomplete="new-password" minlength="8"
                 oninput="validarSenhaVisual('novaSenhaRedefinir', 'msgNovaSenhaRedefinir')">
@@ -1592,7 +1601,7 @@
 
             <button onclick="redefinirSenha()">Redefinir senha</button>
 
-            <div class="link-btn" onclick="voltarLogin()">Voltar ao login</div>
+            <button type="button" class="link-btn" onclick="voltarLogin()">Voltar ao login</button>
         </div>
 
     </div>
@@ -1659,10 +1668,11 @@
                 <div class="footer-title">Informações</div>
 
                 <div class="footer-links">
-                    <a href="javascript:void(0)" onclick="alert('Em breve: página Sobre o Projeto')">Sobre o projeto</a>
-                    <a href="javascript:void(0)" onclick="alert('Em breve: Política de Privacidade')">Política de
-                        Privacidade</a>
-                    <a href="javascript:void(0)" onclick="alert('Em breve: Termos de Uso')">Termos de Uso</a>
+                    <a href="/sobre.html">Sobre o projeto</a>
+                    <a href="/privacidade.html">Política de Privacidade</a>
+                    <a href="/termos.html">Termos de Uso</a>
+                    <a href="/acessibilidade.html"><span aria-hidden="true">♿</span> Acessibilidade</a>
+                    <a href="/contato.html">Contato e suporte</a>
                     <a href="/parceiro.html">Portal do parceiro</a>
                 </div>
             </div>
@@ -1749,8 +1759,13 @@
         let anunciosPublicosCache = []
         let adsCarouselTimers = []
 
+        function salvarUsuarioLocal(user) {
+            const safe = user ? { id:user._id || user.id, nome:user.nome, email:user.email, tipo:user.tipo, foto:user.foto, status:user.status, suspensoAte:user.suspensoAte } : null
+            localStorage.setItem("user", JSON.stringify(safe))
+            return safe
+        }
         function getUser() {
-            try { return JSON.parse(localStorage.getItem("user")) } catch { return null }
+            try { const user = JSON.parse(localStorage.getItem("user")); if (user && Object.prototype.hasOwnProperty.call(user, 'cpf')) return salvarUsuarioLocal(user); return user } catch { return null }
         }
 
         function fecharMenuUsuario() {
@@ -2420,7 +2435,7 @@
 
                 if (data.token) {
                     localStorage.setItem("token", data.token)
-                    localStorage.setItem("user", JSON.stringify(data.user))
+                    salvarUsuarioLocal(data.user)
                     atualizarInterfaceUsuario()
                     alert("Login realizado!")
                     mostrarLista()
@@ -2493,7 +2508,7 @@
                 const res = await fetch(`${API}/auth/perfil`, { headers: { Authorization: token } })
                 if (res.ok) {
                     user = await res.json()
-                    localStorage.setItem("user", JSON.stringify({ id: user._id || user.id, nome: user.nome, email: user.email, cpf: user.cpf, tipo: user.tipo, foto: user.foto, status: user.status, suspensoAte: user.suspensoAte }))
+                    salvarUsuarioLocal(user)
                 }
             } catch (err) { console.log("Perfil usando dados locais") }
 
@@ -2560,7 +2575,7 @@
 
                 if (res.ok) {
                     const userAtualizado = { id: data.user._id || data.user.id, nome: data.user.nome, email: data.user.email, cpf: data.user.cpf, tipo: data.user.tipo, foto: data.user.foto, status: data.user.status, suspensoAte: data.user.suspensoAte }
-                    localStorage.setItem("user", JSON.stringify(userAtualizado))
+                    salvarUsuarioLocal(userAtualizado)
                     atualizarInterfaceUsuario()
                     alert("Perfil atualizado com sucesso!")
                     document.getElementById("fotoPerfil").value = ""

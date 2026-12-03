@@ -2,7 +2,7 @@
 (() => {
 'use strict'
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const sections = { overview:['Visão geral','grid'], cities:['Cidades e unidades','map'], ads:['Publicidade','campaign'], team:['Equipe e acesso','team'], notices:['Avisos','edit'], history:['Histórico','clock'] }
+const sections = { overview:['Visão geral','grid'], cities:['Cidades e unidades','map'], ads:['Publicidade','campaign'], team:['Equipe e acesso','team'], notices:['Avisos','edit'], history:['Histórico','clock'], help:['Ajuda','help'] }
 let root, content, current = 'overview', cities = [], city = '', generation = 0, legacyNodes = [], busy = false
 window.portalLegacyAdmin = abrirPainelAdminLegacy
 async function api(path,{method='GET',body}={}) {
@@ -14,7 +14,7 @@ function restoreLegacy(){if(!legacyNodes.length)return;fecharModalAdmin();for(co
 function cleanup(){if(content?.portalCleanup&&content.portalCleanup()===false)return false;delete content?.portalCleanup;restoreLegacy();return true}
 function nav(){root.querySelectorAll('[data-hub-section]').forEach(b=>{b.setAttribute('aria-current',b.dataset.hubSection===current?'page':'false')});root.querySelector('[data-hub-title]').textContent=sections[current][0]}
 function shell(){if(root)return;root=document.createElement('section');root.id='adminHub';root.className='admin-hub';root.hidden=true
- root.innerHTML=`<aside class="hub-sidebar"><div class="hub-brand">${portalIcon('grid')}<strong>Gestão do portal</strong></div><nav aria-label="Áreas da administração">${Object.entries(sections).map(([key,[label,icon]])=>`<button type="button" data-hub-section="${key}" aria-label="${label}" ${["team","notices","history"].includes(key)?"data-secondary":""}>${portalIcon(icon)}<span class="hub-label-desktop">${label}</span><span class="hub-label-mobile">${({overview:"Resumo",cities:"Unidades",ads:"Publicidade"})[key]||label}</span></button>`).join('')}<button type="button" data-hub-more aria-expanded="false">${portalIcon('grid')}<span>Mais</span></button></nav><p>Uma gestão para todas as cidades.</p></aside><div class="hub-workspace"><header class="hub-header"><div><p class="hub-eyebrow">CONECTA SAÚDE · ADMINISTRAÇÃO</p><h1 data-hub-title>Visão geral</h1></div><button type="button" data-hub-exit>Voltar ao portal</button></header><div class="hub-toolbar"><label>Cidade<select data-hub-city aria-label="Cidade na administração"><option value="">Todas as cidades</option></select></label><button type="button" data-hub-refresh>${portalIcon('clock')} Atualizar</button></div><p class="hub-status" data-hub-status role="status" aria-live="polite"></p><main class="hub-content" tabindex="-1"></main></div>`
+ root.innerHTML=`<aside class="hub-sidebar"><div class="hub-brand">${portalIcon('grid')}<strong>Gestão do portal</strong></div><nav aria-label="Áreas da administração">${Object.entries(sections).map(([key,[label,icon]])=>`<button type="button" data-hub-section="${key}" aria-label="${label}" ${["team","notices","history","help"].includes(key)?"data-secondary":""}>${portalIcon(icon)}<span class="hub-label-desktop">${label}</span><span class="hub-label-mobile">${({overview:"Visão geral",cities:"Unidades",ads:"Publicidade"})[key]||label}</span></button>`).join('')}<button type="button" data-hub-more aria-expanded="false">${portalIcon('grid')}<span>Mais</span></button></nav><p>Uma gestão para todas as cidades.</p></aside><div class="hub-workspace"><header class="hub-header"><div><p class="hub-eyebrow">CONECTA SAÚDE · ADMINISTRAÇÃO</p><h1 id="adminHubTitle" data-hub-title>Visão geral</h1></div><button type="button" data-hub-exit>Voltar ao portal</button></header><div class="hub-toolbar"><label>Cidade<select data-hub-city aria-label="Cidade na administração"><option value="">Todas as cidades</option></select></label><button type="button" data-hub-refresh>${portalIcon('clock')} Atualizar</button></div><p class="hub-status" data-hub-status role="status" aria-live="polite"></p><main class="hub-content" tabindex="-1" aria-labelledby="adminHubTitle"></main></div>`
  document.getElementById('lista').before(root);content=root.querySelector('.hub-content')
  root.querySelectorAll('[data-hub-section]').forEach(b=>b.onclick=()=>{root.classList.remove('hub-more-open');root.querySelector('[data-hub-more]').setAttribute('aria-expanded','false');open(b.dataset.hubSection)})
  root.querySelector('[data-hub-more]').onclick=e=>{const expanded=root.classList.toggle('hub-more-open');e.currentTarget.setAttribute('aria-expanded',String(expanded))}
@@ -58,14 +58,17 @@ async function open(section='overview'){
  if(busy||!canLeave())return
  const user=getUser();if(user?.tipo!=='admin')return alert('Acesso exclusivo de administrador.')
  shell();if(!cleanup())return;const ticket=++generation;current=sections[section]?section:'overview';portalSetView('admin');limparTimersAds();fecharMenuUsuario();for(const id of ['lista','map','formulario','login','perfil','adminPanel'])document.getElementById(id).style.display='none';root.hidden=false;nav();content.innerHTML='<p>Carregando…</p>';status('')
- try{await loadCities();if(ticket!==generation)return
+ try{if(current!=='help')await loadCities();if(ticket!==generation)return
  root.querySelector('.hub-toolbar label').hidden=!['overview','cities','ads'].includes(current)
+ root.querySelector('.hub-toolbar').hidden=current==='help'
  if(current==='overview')await overview(ticket)
  else if(current==='cities')await cityList(ticket)
  else if(current==='ads'){content.portalCityFilter=city;await window.abrirComercialLegacy('campanhas',content)}
  else if(current==='team'){await legacy('usuarios',ticket);if(ticket===generation){const button=document.createElement('button');button.className='hub-back';button.textContent='Vincular funcionário a cidades e unidades';button.onclick=staffScope;content.prepend(button)}}
  else if(current==='history')await legacy('historico',ticket)
+ else if(current==='help')await window.renderAdminHelp(content)
  else {content.innerHTML='<section class="hub-card"><h2>Avisos ao público</h2><p>Use apenas quando precisar comunicar manutenção ou uma informação importante. O visitante pode fechar o aviso, que também desaparece após sete segundos.</p><button data-notice>Editar aviso</button></section>';content.querySelector('[data-notice]').onclick=conectaEditarAviso}
+ if(ticket===generation && !content.contains(document.activeElement))content.focus({preventScroll:true})
  }catch(error){status(error.message,true);content.innerHTML='<section class="hub-card"><h2>Não foi possível carregar esta área</h2><p>Tente Atualizar. Nenhum cadastro foi alterado.</p></section>'}
 }
 window.abrirPainelAdmin=section=>open(({usuarios:'team',historico:'history',cidades:'cities',publicidade:'ads'})[section]||'overview')
