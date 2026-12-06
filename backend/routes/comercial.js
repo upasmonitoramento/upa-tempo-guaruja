@@ -17,6 +17,7 @@ const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) &&
 const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date())
 const positions = ["card", "detalhe", "rodape", "banner"]
 const adminView = "-tokenHash -document -customerId"
+const validProposalToken = token => typeof token === 'string' && /^[a-f\d]{64}$/.test(token)
 
 router.use((req, res, next) => {
     res.set("Cache-Control", "no-store")
@@ -66,6 +67,7 @@ router.post("/propostas", requireAdmin, async (req, res) => {
 })
 
 router.get("/aceite/:token", async (req, res) => {
+    if (!validProposalToken(req.params.token)) return res.sendStatus(404)
     const p = await Partnership.findOne({ tokenHash: digest(req.params.token), expires: { $gt: new Date() } })
         .select("company packageName cities positions start end due cents terms accepted durationDays portalVersion")
     if (!p) return res.sendStatus(404)
@@ -73,6 +75,7 @@ router.get("/aceite/:token", async (req, res) => {
 })
 
 router.post("/aceite/:token", async (req, res) => {
+    if (!validProposalToken(req.params.token)) return res.sendStatus(404)
     const email = text(req.body.email, 160).toLowerCase()
     const representative = text(req.body.representative, 160)
     const document = text(req.body.document, 25).toUpperCase().replace(/[.\-/\s]/g, "")

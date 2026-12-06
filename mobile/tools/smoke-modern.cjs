@@ -23,6 +23,8 @@ const emptyLists = ['/anuncios/publicos', '/areas-ads/publicas', '/admin/usuario
 
 async function staticServer(directory) {
     const root = await fs.realpath(directory)
+    const securityHeaders = root === await fs.realpath(path.join(repo, 'frontend'))
+        ? Object.fromEntries(require('../../vercel.json').headers.find(rule => rule.source === '/(.*)').headers.map(header => [header.key, header.value])) : {}
     const server = http.createServer(async (request, response) => {
         try {
             const name = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
@@ -31,7 +33,7 @@ async function staticServer(directory) {
                 response.writeHead(404).end(); return
             }
             const body = await fs.readFile(file)
-            response.writeHead(200, { 'Content-Type': mime[path.extname(file)], 'Cache-Control': 'no-store' }).end(body)
+            response.writeHead(200, { ...securityHeaders, 'Content-Type': mime[path.extname(file)], 'Cache-Control': 'no-store' }).end(body)
         } catch { response.writeHead(404).end() }
     })
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))

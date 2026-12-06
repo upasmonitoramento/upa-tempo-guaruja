@@ -7,6 +7,7 @@ const User = require('../models/User')
 const Reset = require('../models/PasswordReset')
 const email = require('../config/recoveryEmail')
 const auth = require('../middlewares/auth')
+const Attempt = require('../models/AuthAttempt')
 const router = require('./auth')
 const id = '692000000000000000000001'
 
@@ -34,6 +35,8 @@ test('sessões acompanham permissões, bloqueios, remoção e versão da senha',
 })
 
 test('CPF não redefine senha; código expira, só funciona uma vez e invalida sessões', async t => {
+    t.mock.method(Attempt.collection, 'createIndex', async () => 'auth_attempt_expiry')
+    t.mock.method(Attempt, 'findOneAndUpdate', async () => ({ attempts: 1 }))
     const app = express(); app.use(express.json(), router)
     const server = app.listen(0, '127.0.0.1')
     await new Promise(resolve => server.once('listening', resolve))

@@ -9,6 +9,7 @@ const verificarTipo = require("../middlewares/role")
 const { isOwner } = require("../config/owner")
 
 router.use("/usuarios/:id", auth, verificarTipo("admin"), (req, res, next) => {
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) return res.status(400).json({ erro: "Identificador de usuário inválido." })
     if (req.method === "PUT" && isOwner(req.params.id) &&
         /^\/(tipo|suspender|banir|remover)\/?$/i.test(req.path)) {
         return res.status(403).json({ erro: "Esta é a conta proprietária. Seu acesso de administrador não pode ser removido ou bloqueado." })
@@ -38,17 +39,22 @@ router.get(
 
             const { busca, filtro } = req.query
 
+            if ((busca !== undefined && (typeof busca !== 'string' || busca.length > 160)) || (filtro !== undefined && typeof filtro !== 'string')) {
+                return res.status(400).json({ erro: "Busca inválida. Use até 160 caracteres." })
+            }
+
             let query = {}
 
             // 🔥 BUSCA POR NOME, EMAIL OU CPF
             if (busca && busca.trim() !== "") {
 
-                const termo = busca.trim()
+                const termo = busca.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+                const documento = busca.replace(/\D/g, '')
 
                 query.$or = [
                     { nome: { $regex: termo, $options: "i" } },
                     { email: { $regex: termo, $options: "i" } },
-                    { cpf: { $regex: termo.replace(/\D/g, ""), $options: "i" } }
+                    ...(documento ? [{ cpf: { $regex: documento, $options: "i" } }] : [])
                 ]
             }
 
@@ -89,7 +95,7 @@ router.get(
         } catch (err) {
 
             res.status(500).json({
-                erro: err.message
+                erro: "Não foi possível concluir a operação administrativa. Tente novamente."
             })
 
         }
@@ -124,7 +130,7 @@ router.get(
         } catch (err) {
 
             res.status(500).json({
-                erro: err.message
+                erro: "Não foi possível concluir a operação administrativa. Tente novamente."
             })
 
         }
@@ -197,7 +203,7 @@ router.put(
         } catch (err) {
 
             res.status(500).json({
-                erro: err.message
+                erro: "Não foi possível concluir a operação administrativa. Tente novamente."
             })
 
         }
@@ -225,7 +231,7 @@ router.put(
 
             const { quantidade, unidade } = req.body
 
-            if (!quantidade || !unidade) {
+            if (!['number', 'string'].includes(typeof quantidade) || !Number.isInteger(Number(quantidade)) || Number(quantidade) <= 0 || Number(quantidade) > 10000 || !unidade) {
                 return res.status(400).json({
                     erro: "Informe quantidade e unidade"
                 })
@@ -289,7 +295,7 @@ router.put(
         } catch (err) {
 
             res.status(500).json({
-                erro: err.message
+                erro: "Não foi possível concluir a operação administrativa. Tente novamente."
             })
 
         }
@@ -346,7 +352,7 @@ router.put(
         } catch (err) {
 
             res.status(500).json({
-                erro: err.message
+                erro: "Não foi possível concluir a operação administrativa. Tente novamente."
             })
 
         }
@@ -404,7 +410,7 @@ router.put(
         } catch (err) {
 
             res.status(500).json({
-                erro: err.message
+                erro: "Não foi possível concluir a operação administrativa. Tente novamente."
             })
 
         }
@@ -460,7 +466,7 @@ router.put(
         } catch (err) {
 
             res.status(500).json({
-                erro: err.message
+                erro: "Não foi possível concluir a operação administrativa. Tente novamente."
             })
 
         }
@@ -489,7 +495,7 @@ router.get(
         } catch (err) {
 
             res.status(500).json({
-                erro: err.message
+                erro: "Não foi possível concluir a operação administrativa. Tente novamente."
             })
 
         }

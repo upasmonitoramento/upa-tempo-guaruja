@@ -7,8 +7,10 @@ const bcrypt = require("bcrypt")
 const jwt = require("jsonwebtoken")
 const crypto = require("node:crypto")
 const rateLimit = require("express-rate-limit")
+const persistentLimit = require('../middlewares/persistentAuthLimit')
 const PasswordReset = require("../models/PasswordReset")
 const recoveryEmail = require("../config/recoveryEmail")
+const dummyPassword = '$2b$10$mJEfJtK8mMAOox7lIQrZqOjU/F9iQsWV5NJ0AL9Aa.b3.rWBou/u.'
 const recoveryLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false,
     message: { erro: 'Muitas tentativas. Aguarde 15 minutos e tente novamente.' } })
 router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next() })
@@ -28,7 +30,7 @@ function senhaValida(senha) {
 // ==========================================
 function emailValido(email) {
 
-    if (!email) return false
+    if (typeof email !== 'string' || email.length > 160) return false
 
     const emailLimpo = String(email).trim().toLowerCase()
 
@@ -80,7 +82,7 @@ function cpfValido(cpf) {
 // ==========================================
 // REGISTRO
 // ==========================================
-router.post("/register", async (req, res) => {
+router.post("/register", persistentLimit('registration', { ipLimit: 10 }), async (req, res) => {
 
     try {
 
@@ -153,7 +155,7 @@ router.post("/register", async (req, res) => {
     } catch (err) {
 
         res.status(500).json({
-            erro: err.message
+            erro: err.code === 11000 ? "Cadastro já existente. Confira os dados ou entre na sua conta." : "Não foi possível criar a conta. Tente novamente."
         })
 
     }
@@ -163,7 +165,7 @@ router.post("/register", async (req, res) => {
 // ==========================================
 // LOGIN
 // ==========================================
-router.post("/login", recoveryLimit, async (req, res) => {
+router.post("/login", recoveryLimit, persistentLimit('staff-login', { ipLimit: 30, emailLimit: 10 }), async (req, res) => {
 
     try {
 
@@ -185,9 +187,11 @@ router.post("/login", recoveryLimit, async (req, res) => {
 
         const user = await User.findOne({
             email: emailLimpo
-        }).select('+sessionVersion')
+        }).select('+senha +sessionVersion')
 
-        if (!user) {
+        const senhaValidaBanco = await bcrypt.compare(senha, user?.senha || dummyPassword)
+
+        if (!user || !senhaValidaBanco) {
             return res.status(400).json({
                 erro: "Email ou senha inválidos"
             })
@@ -206,7 +210,7 @@ router.post("/login", recoveryLimit, async (req, res) => {
 
         if (user.status === "suspenso") {
 
-            if (user.suspensoAte && new Date(user.suspensoAte) > new Date()) {
+            if (!user.suspensoAte || !Number.isFinite(+new Date(user.suspensoAte)) || new Date(user.suspensoAte) > new Date()) {
                 return res.status(403).json({
                     erro: `Conta suspensa até ${new Date(user.suspensoAte).toLocaleString("pt-BR")}`
                 })
@@ -215,14 +219,6 @@ router.post("/login", recoveryLimit, async (req, res) => {
             user.status = "ativo"
             user.suspensoAte = null
             await user.save()
-        }
-
-        const senhaValidaBanco = await bcrypt.compare(senha, user.senha)
-
-        if (!senhaValidaBanco) {
-            return res.status(400).json({
-                erro: "Email ou senha inválidos"
-            })
         }
 
         const token = jwt.sign(
@@ -257,11 +253,24 @@ router.post("/login", recoveryLimit, async (req, res) => {
     } catch (err) {
 
         res.status(500).json({
-            erro: err.message
+            erro: "Não foi possível entrar agora. Tente novamente."
         })
 
     }
 
+})
+
+// ==========================================
+// ENCERRAR AS SESSÕES DA CONTA
+// O token não volta a funcionar depois de ser removido do navegador.
+// ==========================================
+router.post('/sair', auth, async (req, res) => {
+    try {
+        await User.updateOne({ _id: req.user.id }, { $inc: { sessionVersion: 1 } })
+        res.sendStatus(204)
+    } catch {
+        res.status(503).json({ erro: 'Não foi possível encerrar a sessão no servidor. Tente novamente.' })
+    }
 })
 
 // ==========================================
@@ -284,7 +293,7 @@ router.get("/perfil", auth, async (req, res) => {
     } catch (err) {
 
         res.status(500).json({
-            erro: err.message
+            erro: "Não foi possível consultar seu perfil. Tente novamente."
         })
 
     }
@@ -330,6 +339,7 @@ router.put(
                 await user.save()
             }
 
+            if (req.body.senha !== undefined && typeof req.body.senha !== 'string') return res.status(400).json({ erro: "Informe uma senha válida." })
             if (req.body.senha && req.body.senha.trim() !== "") {
 
                 if (!senhaValida(req.body.senha)) {
@@ -369,7 +379,7 @@ router.put(
         } catch (err) {
 
             res.status(500).json({
-                erro: err.message
+                erro: "Não foi possível atualizar seu perfil. Tente novamente."
             })
 
         }
@@ -381,7 +391,7 @@ router.put(
 // REDEFINIR SENHA
 // Somente um código aleatório, de uso único, enviado ao email cadastrado.
 // ==========================================
-router.post('/solicitar-redefinicao', recoveryLimit, async (req, res) => {
+router.post('/solicitar-redefinicao', recoveryLimit, persistentLimit('staff-recovery-request', { ipLimit: 15, emailLimit: 3 }), async (req, res) => {
     if (!recoveryEmail.configured()) return res.status(503).json({ erro: 'A recuperação por email ainda não está disponível. Entre em contato com o suporte.' })
     const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : ''
     if (!emailValido(email)) return res.status(400).json({ erro: 'Informe um email válido.' })
@@ -412,7 +422,7 @@ router.post('/solicitar-redefinicao', recoveryLimit, async (req, res) => {
     }
 })
 
-router.post("/redefinir-senha", recoveryLimit, async (req, res) => {
+router.post("/redefinir-senha", recoveryLimit, persistentLimit('staff-recovery-confirm', { ipLimit: 10 }), async (req, res) => {
 
     try {
 
@@ -472,7 +482,7 @@ router.post("/redefinir-senha", recoveryLimit, async (req, res) => {
     } catch (err) {
 
         res.status(500).json({
-            erro: err.message
+            erro: "Não foi possível redefinir sua senha. Tente novamente."
         })
 
     }

@@ -166,7 +166,7 @@ router.get(
         } catch (err) {
 
             res.status(500).json({
-                erro: err.message
+                erro: "Não foi possível concluir. Tente novamente."
             })
 
         }
@@ -199,7 +199,7 @@ router.get(
         } catch (err) {
 
             res.status(500).json({
-                erro: err.message
+                erro: "Não foi possível concluir. Tente novamente."
             })
 
         }
@@ -306,7 +306,7 @@ router.post(
         } catch (err) {
 
             res.status(500).json({
-                erro: err.message
+                erro: "Não foi possível concluir. Tente novamente."
             })
 
         }
@@ -444,7 +444,7 @@ router.put(
         } catch (err) {
 
             res.status(500).json({
-                erro: err.message
+                erro: "Não foi possível concluir. Tente novamente."
             })
 
         }
@@ -504,7 +504,7 @@ router.put(
         } catch (err) {
 
             res.status(500).json({
-                erro: err.message
+                erro: "Não foi possível concluir. Tente novamente."
             })
 
         }

@@ -8,6 +8,7 @@
     let sandbox = true
     let preparation = false
     const testLabel = () => sandbox ? " de teste" : ""
+    const safeInvoice = value => { try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password && ['asaas.com', 'www.asaas.com', 'sandbox.asaas.com'].includes(url.hostname) ? url.href : '' } catch { return '' } }
 
     async function request(path, { admin = false, method = "GET", body } = {}) {
         const headers = {}
@@ -247,7 +248,7 @@
                     <button data-new>Nova proposta para esta empresa</button></div>
                     <h2>Histórico de propostas</h2><div class="commercial-contracts">${contracts.map(item => `<article class="commercial-card">${summary(item)}<div class="commercial-card-meta">${badge(item)}<span>${item.fundingType === "courtesy" ? "Autorização administrativa registrada" : item.accepted ? "Aceite registrado" : "Aguardando aceite"}</span></div>
                     <p class="commercial-muted">Responsável · ${escape(item.representative || "Não informado")}</p>
-                    <div class="commercial-actions">${item.paymentUrl && !window.Capacitor?.isNativePlatform() ? `<a class="commercial-button" href="${escape(item.paymentUrl)}" target="_blank" rel="noopener">Abrir Pix${testLabel()}</a>` : ""}
+                    <div class="commercial-actions">${safeInvoice(item.paymentUrl) && !window.Capacitor?.isNativePlatform() ? `<a class="commercial-button" href="${escape(safeInvoice(item.paymentUrl))}" target="_blank" rel="noopener">Abrir Pix${testLabel()}</a>` : ""}
                     ${item.fundingType !== 'courtesy' && item.accepted && (item.paymentId || !window.Capacitor?.isNativePlatform()) ? `<button data-pix="${escape(item._id)}">${item.paymentId ? "Conferir pagamento" : "Gerar Pix" + testLabel()}</button>` : ""}${(settled(item) || courtesy(item)) && item.portalVersion === 1 ? `<button data-partner-invite="${escape(item._id)}">Enviar acesso ao parceiro</button>` : ''}</div></article>`).join("")}</div>`
                 section.querySelector("[data-back]").onclick = () => { companyKey = null; render("parcerias") }
                 section.querySelector("[data-new]").onclick = () => {

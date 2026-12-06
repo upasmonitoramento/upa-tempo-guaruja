@@ -254,7 +254,6 @@ router.get("/publicas", async (req, res) => {
     try {
         const city = req.query.cidade || 'guaruja'
         if ((await require('../services/cityCatalog').cityBySlug(city))?.estado !== 'published') return res.status(400).json({ erro: 'Cidade indisponível.' })
-        await garantirAreasPadrao()
         const areas = await buscarAreaCompleta({ status: "ativo", codigo: { $in: codigosPadrao } }, true)
         const areasFiltradas = areas.map(area => {
             const obj = area.toObject()
@@ -268,7 +267,7 @@ router.get("/publicas", async (req, res) => {
         })
         res.json(areasFiltradas)
     } catch (err) {
-        res.status(500).json({ erro: err.message })
+        res.status(500).json({ erro: "Não foi possível concluir. Tente novamente." })
     }
 })
 
@@ -278,7 +277,7 @@ router.get("/", auth, verificarTipo("admin"), async (req, res) => {
         const areas = await buscarAreaCompleta({ codigo: { $in: codigosPadrao } })
         res.json(areas)
     } catch (err) {
-        res.status(500).json({ erro: err.message })
+        res.status(500).json({ erro: "Não foi possível concluir. Tente novamente." })
     }
 })
 
@@ -290,7 +289,7 @@ router.get("/:id", auth, verificarTipo("admin"), async (req, res) => {
         if (!area) return res.status(404).json({ erro: "Área de ADS não encontrada" })
         res.json(area)
     } catch (err) {
-        res.status(500).json({ erro: err.message })
+        res.status(500).json({ erro: "Não foi possível concluir. Tente novamente." })
     }
 })
 
@@ -377,7 +376,7 @@ router.put("/:id", auth, verificarTipo("admin"), async (req, res) => {
 
         res.json({ msg: "Área de ADS atualizada com sucesso", area: areaAtualizada })
     } catch (err) {
-        res.status(500).json({ erro: err.message })
+        res.status(500).json({ erro: "Não foi possível concluir. Tente novamente." })
     }
 })
 

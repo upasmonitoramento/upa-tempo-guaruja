@@ -1778,15 +1778,11 @@
         }
 
         function fotoUnidade(u) {
-            if (!u.foto) return "/images/unit-placeholder.svg"
-            if (String(u.foto).startsWith("http")) return u.foto
-            return `${API}/uploads/${u.foto}`
+            return arquivoPublicoURL(u?.foto)
         }
 
         function fotoUsuario(user) {
-            if (!user || !user.foto) return "/images/unit-placeholder.svg"
-            if (String(user.foto).startsWith("http")) return user.foto
-            return `${API}/uploads/${user.foto}`
+            return arquivoPublicoURL(user?.foto)
         }
 
         function tipoBadge(tipo) {
@@ -1802,21 +1798,19 @@
         }
 
         function fotoPatrocinador(p) {
-            if (!p || !p.logo) return "/images/unit-placeholder.svg"
-            if (String(p.logo).startsWith("http")) return p.logo
-            return `${API}/uploads/${p.logo}`
+            return arquivoPublicoURL(p?.logo)
         }
 
         function formatarCNPJ(cnpj) {
             let v = String(cnpj || "").replace(/\D/g, "")
-            if (v.length !== 14) return cnpj || "-"
+            if (v.length !== 14) return escapeHTML(cnpj || "-")
             return v.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5")
         }
 
         function formatarDocumentoPatrocinador(tipo, documento) {
             if (tipo === "cpf") return formatarCPF(documento)
             if (tipo === "cnpj") return formatarCNPJ(documento)
-            return documento || "-"
+            return escapeHTML(documento || "-")
         }
 
 
@@ -1905,9 +1899,16 @@
         }
 
         function midiaAnuncio(a) {
-            if (!a || !a.midia) return "/images/unit-placeholder.svg"
-            if (String(a.midia).startsWith("http")) return a.midia
-            return `${API}/uploads/${a.midia}`
+            return arquivoPublicoURL(a?.midia)
+        }
+
+        function arquivoPublicoURL(value) {
+            if (typeof value !== 'string' || !value) return '/images/unit-placeholder.svg'
+            try {
+                const candidate = /^https?:\/\//i.test(value) ? value : `${API}/uploads/${encodeURIComponent(value)}`
+                const url = new URL(candidate, API)
+                return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password ? url.href : '/images/unit-placeholder.svg'
+            } catch { return '/images/unit-placeholder.svg' }
         }
 
         function statusAnuncioBadge(status) {
@@ -1930,7 +1931,7 @@
                 detalhe: "Publicidade dos detalhes"
             }
 
-            return mapa[posicao] || posicao || "-"
+            return mapa[posicao] || escapeHTML(posicao || "-")
         }
 
         function tamanhoPresetTexto(preset) {
@@ -1944,7 +1945,7 @@
                 personalizado: "Personalizado"
             }
 
-            return mapa[preset] || preset || "-"
+            return mapa[preset] || escapeHTML(preset || "-")
         }
 
         function obterDimensoesPresetAnuncio(preset) {
@@ -2481,11 +2482,19 @@
             menu.style.display = menu.style.display === "block" ? "none" : "block"
         }
 
-        function logout() {
+        async function logout() {
+            const token = localStorage.getItem("token")
+            let encerradaNoServidor = !token
+            try {
+                if (token) {
+                    const response = await fetch(`${API}/auth/sair`, { method: 'POST', headers: { Authorization: token }, signal: AbortSignal.timeout(6000) })
+                    encerradaNoServidor = response.ok || response.status === 401
+                }
+            } catch { /* Local sign-out still works offline. */ }
             localStorage.removeItem("token")
             localStorage.removeItem("user")
             atualizarInterfaceUsuario()
-            alert("Logout realizado!")
+            alert(encerradaNoServidor ? "Sessão encerrada!" : "Você saiu deste aparelho. Não foi possível confirmar o encerramento no servidor; para encerrar outros acessos, entre novamente quando houver conexão e use Sair da conta.")
             mostrarLista()
         }
 
@@ -4090,7 +4099,7 @@
 
             return anuncios.map(a => {
                 const patrocinador = a.patrocinador && a.patrocinador.empresaNome ? a.patrocinador.empresaNome : "Sem patrocinador"
-                return `${a.nome || "Anúncio sem nome"} — ${patrocinador}`
+                return `${escapeHTML(a.nome || "Anúncio sem nome")} — ${escapeHTML(patrocinador)}`
             }).join("<br>")
         }
 
@@ -4106,12 +4115,12 @@
             if (!anuncio) {
                 return `
                     <div class="ads-area-preview" style="width:${larguraPreview}px; height:${alturaPreview}px;">
-                        ${area.numero || "-"}<br>${largura} x ${altura}px<br>Sem anúncio
+                        ${escapeHTML(area.numero || "-")}<br>${largura} x ${altura}px<br>Sem anúncio
                     </div>
                 `
             }
 
-            const src = midiaAnuncio(anuncio)
+            const src = escapeHTML(midiaAnuncio(anuncio))
 
             if (anuncio.tipoMidia === "video") {
                 return `
@@ -4168,7 +4177,7 @@
                     <div class="ads-area-card">
                         <div style="display:flex; justify-content:space-between; gap:12px; align-items:flex-start; margin-bottom:14px;">
                             <div>
-                                <h3 style="margin:0 0 6px 0; color:#0d47a1;">${area.numero || area.nome || "-"}</h3>
+                                <h3 style="margin:0 0 6px 0; color:#0d47a1;">${escapeHTML(area.numero || area.nome || "-")}</h3>
                                 <div style="font-size:13px; color:#666; font-weight:700;">${posicaoAnuncioTexto(area.posicao)}</div>
                             </div>
 
@@ -4266,7 +4275,7 @@
 
             abrirModalAdmin(`
                 <div style="display:flex; justify-content:space-between; gap:16px; align-items:flex-start;">
-                    <h2 style="margin:0; color:#0d47a1;">Editar área ${area.numero || area.nome || ""}</h2>
+                    <h2 style="margin:0; color:#0d47a1;">Editar área ${escapeHTML(area.numero || area.nome || "")}</h2>
                     <button onclick="fecharModalAdmin()" class="admin-btn btn-gray">Fechar</button>
                 </div>
 
@@ -4410,12 +4419,12 @@
 
             abrirModalAdmin(`
                 <div style="display:flex; justify-content:space-between; gap:16px; align-items:flex-start;">
-                    <h2 style="margin:0; color:#0d47a1;">Prévia da área ${area.numero || ""}</h2>
+                    <h2 style="margin:0; color:#0d47a1;">Prévia da área ${escapeHTML(area.numero || "")}</h2>
                     <button onclick="fecharModalAdmin()" class="admin-btn btn-gray">Fechar</button>
                 </div>
 
                 <p style="color:#555;">
-                    ${area.numero || area.nome || "-"} — ${posicaoAnuncioTexto(area.posicao)} — ${area.larguraPx || 0} x ${area.alturaPx || 0}px
+                    ${escapeHTML(area.numero || area.nome || "-")} — ${posicaoAnuncioTexto(area.posicao)} — ${Number(area.larguraPx) || 0} x ${Number(area.alturaPx) || 0}px
                 </p>
 
                 <div style="display:flex; justify-content:center; margin-top:18px;">
@@ -4631,7 +4640,7 @@
 
         function formatarCPF(cpf) {
             let v = String(cpf).replace(/\D/g, "")
-            if (v.length !== 11) return cpf || "-"
+            if (v.length !== 11) return escapeHTML(cpf || "-")
             return v.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")
         }
 

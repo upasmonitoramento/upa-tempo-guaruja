@@ -13,7 +13,7 @@ const UserSchema = new mongoose.Schema({
         unique: true
     },
 
-    senha: String,
+    senha: { type: String, select: false },
     sessionVersion: { type: Number, default: 0, select: false },
 
     cpf: {
@@ -43,7 +43,12 @@ const UserSchema = new mongoose.Schema({
     removidoEm: Date
 
 }, {
-    timestamps: true
+    timestamps: true,
+    toJSON: { transform(document, value) {
+        delete value.senha
+        delete value.sessionVersion
+        return value
+    } }
 })
 
 UserSchema.pre("validate", function () {

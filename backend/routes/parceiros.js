@@ -2,6 +2,7 @@ const express = require('express')
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
 const rateLimit = require('express-rate-limit')
+const persistentLimit = require('../middlewares/persistentAuthLimit')
 const Account = require('../models/PartnerAccount')
 const Token = require('../models/PartnerToken')
 const Partnership = require('../models/CommercialPartnership')
@@ -23,7 +24,7 @@ const session = a => ({ token: jwt.sign({ sub: String(a._id), version: a.session
 router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next() })
 router.get('/config', (req, res) => res.json({ emailReady: emailService.configured(), environment: payments.environment() }))
 
-router.post('/login', authLimit, async (req, res) => {
+router.post('/login', authLimit, persistentLimit('partner-login', { ipLimit: 30, emailLimit: 10 }), async (req, res) => {
     if (!process.env.JWT_SECRET) return res.status(503).json({ erro: 'Acesso temporariamente indisponível.' })
     const email = emailOf(req.body.email), password = req.body.password
     if (!validEmail(email) || typeof password !== 'string' || Buffer.byteLength(password) > 72) return res.status(400).json({ erro: 'Confira seu email e sua senha.' })
@@ -46,7 +47,7 @@ router.post('/login', authLimit, async (req, res) => {
     res.json(session(account))
 })
 
-router.post('/acesso/solicitar', authLimit, async (req, res) => {
+router.post('/acesso/solicitar', authLimit, persistentLimit('partner-access-request', { ipLimit: 15, emailLimit: 3 }), async (req, res) => {
     if (!emailService.configured()) return res.status(503).json({ erro: 'O envio de email ainda está sendo conectado. O acesso exige convite por email após pagamento recebido ou cortesia autorizada.' })
     const email = emailOf(req.body.email)
     if (!validEmail(email)) return res.status(400).json({ erro: 'Informe um email válido.' })
@@ -63,14 +64,14 @@ async function findToken(value) {
     if (typeof value !== 'string' || !/^[a-f\d]{64}$/.test(value)) return null
     return Token.findOne({ _id: access.digest(value), environment: payments.environment(), expires: { $gt: new Date() } })
 }
-router.post('/link/consultar', authLimit, async (req, res) => {
+router.post('/link/consultar', authLimit, persistentLimit('partner-link-read', { ipLimit: 20 }), async (req, res) => {
     const token = await findToken(req.body.token)
     if (!token) return res.status(410).json({ erro: 'Este link expirou ou já foi utilizado. Solicite outro link por email.' })
     const account = await Account.findOne({ email: token.email, environment: payments.environment() })
     const p = token.kind === 'invite' ? await Partnership.findById(token.partnership) : null
     res.json({ kind: token.kind, existing: Boolean(account), email: token.email.replace(/^(.{2}).*(@.*)$/, '$1•••$2'), company: p?.company, packageName: p?.packageName })
 })
-router.post('/link/confirmar', authLimit, async (req, res) => {
+router.post('/link/confirmar', authLimit, persistentLimit('partner-link-confirm', { ipLimit: 20 }), async (req, res) => {
     const token = await findToken(req.body.token)
     if (!token) return res.status(410).json({ erro: 'Este link expirou ou já foi utilizado.' })
     if (!process.env.JWT_SECRET) return res.status(503).json({ erro: 'Acesso temporariamente indisponível.' })

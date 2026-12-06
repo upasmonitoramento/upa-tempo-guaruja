@@ -7,6 +7,15 @@ frontend/node_modules/
 .env
 backend/.env
 frontend/.env
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
 
 uploads/
 backend/uploads/

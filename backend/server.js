@@ -42,7 +42,7 @@ app.use(limiter)
 // ==========================================
 // CONFIGURAÇÕES
 // ==========================================
-app.use(express.json())
+app.use(express.json({ limit: '100kb', strict: true }))
 
 if ((require.main === module || process.env.PORTAL_COMERCIAL_LOCAL === "1") && process.env.PORTAL_COMERCIAL_TESTE === "1") {
     app.use(express.static(path.join(__dirname, "..", "frontend")))
@@ -94,6 +94,8 @@ app.use("/comercial", require("./routes/comercial"))
 app.get("/", (req, res) => {
     res.send("API rodando")
 })
+
+app.use(require('./middlewares/apiError'))
 
 // ==========================================
 // SUBIR SERVIDOR
