@@ -149,6 +149,7 @@ body[data-portal-view="map"] .site-footer { display: none; }
 .detail-info .info-unavailable { color: var(--health-ink); font-size: 18px; line-height: 1.4; margin-top: 6px; }
 .detail-info :is(span,small) { margin: 0; font-size: 11px; line-height: 1.5; }
 .detail-info small { margin-top: 6px; }
+.session-login-notice { margin: 12px 0; padding: 12px; border: 1px solid #cbdcf4; border-radius: 9px; color: #244f87; background: #eff5ff; font-size: 13px; line-height: 1.5; text-align: left; }
 .detail-specialty-waits { margin: 0 0 20px; padding: 0 0 14px; border-bottom: 1px solid var(--health-line); }
 .detail-specialty-waits h2 { margin: 0 0 8px; color: var(--health-ink); font-size: 14px; line-height: 1.4; font-weight: 650; }
 .detail-wait-list { margin: 0; padding: 0; list-style: none; }

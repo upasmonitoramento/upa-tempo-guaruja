@@ -13,7 +13,7 @@
         container.replaceChildren(view)
         const current = () => generation === requestGeneration && view.isConnected && container.contains(view)
         try {
-            const response = await fetch(API + '/admin/ajuda', {
+            const response = await portalFetch(API + '/admin/ajuda', {
                 headers: { Authorization: localStorage.getItem('token') || '' },
                 cache: 'no-store', signal: AbortSignal.timeout(20000)
             })

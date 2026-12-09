@@ -1999,7 +1999,7 @@
         async function carregarAnunciosPublicos() {
             const adsCity = conectaCidade || 'guaruja'
             try {
-                const res = await fetch(`${API}/anuncios/publicos?cidade=${encodeURIComponent(conectaCidade || 'guaruja')}`, {cache:'no-store'})
+                const res = await portalFetch(`${API}/anuncios/publicos?cidade=${encodeURIComponent(conectaCidade || 'guaruja')}`, {cache:'no-store'})
 
                 if (!res.ok) {
                     anunciosPublicosCache = []
@@ -2016,7 +2016,7 @@
         async function carregarAreasAdsPublicas() {
             const adsCity = conectaCidade || 'guaruja'
             try {
-                const res = await fetch(`${API}/areas-ads/publicas?cidade=${encodeURIComponent(conectaCidade || 'guaruja')}`, {cache:'no-store'})
+                const res = await portalFetch(`${API}/areas-ads/publicas?cidade=${encodeURIComponent(conectaCidade || 'guaruja')}`, {cache:'no-store'})
 
                 if (!res.ok) {
                     areasAdsPublicasCache = []
@@ -2485,7 +2485,7 @@
             try {
                 if (!email.value || !senha.value) return alert("Preencha email e senha")
 
-                const res = await fetch(`${API}/auth/login`, {
+                const res = await portalFetch(`${API}/auth/login`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ email: email.value, senha: senha.value }),
@@ -2499,7 +2499,7 @@
                     salvarUsuarioLocal(data.user)
                     atualizarInterfaceUsuario()
                     alert("Login realizado!")
-                    mostrarLista()
+                    if (!await portalConcluirLogin()) mostrarLista()
                 } else {
                     alert(data.erro || "Email ou senha inválidos")
                 }
@@ -2547,7 +2547,7 @@
             let encerradaNoServidor = !token
             try {
                 if (token) {
-                    const response = await fetch(`${API}/auth/sair`, { method: 'POST', headers: { Authorization: token }, signal: AbortSignal.timeout(6000) })
+                    const response = await portalFetch(`${API}/auth/sair`, { method: 'POST', headers: { Authorization: token }, signal: AbortSignal.timeout(6000) })
                     encerradaNoServidor = response.ok || response.status === 401
                 }
             } catch { /* Local sign-out still works offline. */ }
@@ -2574,7 +2574,8 @@
             document.getElementById("perfil").style.display = "block"
 
             try {
-                const res = await fetch(`${API}/auth/perfil`, { headers: { Authorization: token } })
+                const res = await portalFetch(`${API}/auth/perfil`, { headers: { Authorization: token } })
+                if (res.status === 401) return
                 if (res.ok) {
                     user = await res.json()
                     salvarUsuarioLocal(user)
@@ -2639,7 +2640,7 @@
                 if (foto && foto.size > 2 * 1024 * 1024) return alert('A foto de perfil deve ter até 2 MB. Escolha uma imagem menor.')
                 if (foto) formData.append("foto", foto)
 
-                const res = await fetch(`${API}/auth/perfil`, { method: "PUT", headers: { Authorization: token }, body: formData, signal: AbortSignal.timeout(20000) })
+                const res = await portalFetch(`${API}/auth/perfil`, { method: "PUT", headers: { Authorization: token }, body: formData, signal: AbortSignal.timeout(20000) })
                 const data = await res.json()
 
                 if (res.ok) {
@@ -2860,7 +2861,7 @@
             if (adminFiltroAtual && adminFiltroAtual !== "todos") params.append("filtro", adminFiltroAtual)
 
             try {
-                const res = await fetch(`${API}/admin/usuarios?${params.toString()}`, { headers: { Authorization: token } })
+                const res = await portalFetch(`${API}/admin/usuarios?${params.toString()}`, { headers: { Authorization: token } })
                 const data = await res.json()
 
                 if (!res.ok) {
@@ -3002,7 +3003,7 @@
 
         async function verDadosUsuario(id) {
             const token = localStorage.getItem("token")
-            const res = await fetch(`${API}/admin/usuarios/${id}`, { headers: { Authorization: token } })
+            const res = await portalFetch(`${API}/admin/usuarios/${id}`, { headers: { Authorization: token } })
             const u = await res.json()
 
             if (!res.ok) return alert(u.erro || "Erro ao carregar dados")
@@ -3057,7 +3058,7 @@
             const token = localStorage.getItem("token")
             if (!confirm(`Deseja alterar esse usuário para "${tipo}"?`)) return carregarUsuariosAdmin()
 
-            const res = await fetch(`${API}/admin/usuarios/${id}/tipo`, {
+            const res = await portalFetch(`${API}/admin/usuarios/${id}/tipo`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json", Authorization: token },
                 body: JSON.stringify({ tipo })
@@ -3074,7 +3075,7 @@
             const unidade = document.getElementById("suspensaoUnidade").value
             if (!quantidade || quantidade <= 0) return alert("Informe uma quantidade válida")
 
-            const res = await fetch(`${API}/admin/usuarios/${id}/suspender`, {
+            const res = await portalFetch(`${API}/admin/usuarios/${id}/suspender`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json", Authorization: token },
                 body: JSON.stringify({ quantidade, unidade })
@@ -3102,7 +3103,7 @@
 
         async function executarAcaoUsuario(url, mensagem) {
             const token = localStorage.getItem("token")
-            const res = await fetch(url, { method: "PUT", headers: { Authorization: token } })
+            const res = await portalFetch(url, { method: "PUT", headers: { Authorization: token } })
             const data = await res.json()
             if (res.ok) { alert(mensagem); await carregarUsuariosAdmin(); await carregarLogsAdmin() }
             else alert(data.erro || "Erro ao executar ação")
@@ -3117,7 +3118,7 @@
             if (patrocinadorStatusAtual && patrocinadorStatusAtual !== "todos") params.append("status", patrocinadorStatusAtual)
 
             try {
-                const res = await fetch(`${API}/patrocinadores?${params.toString()}`, {
+                const res = await portalFetch(`${API}/patrocinadores?${params.toString()}`, {
                     headers: {
                         Authorization: token
                     }
@@ -3260,7 +3261,7 @@
         async function verDadosPatrocinador(id) {
             const token = localStorage.getItem("token")
 
-            const res = await fetch(`${API}/patrocinadores/${id}`, {
+            const res = await portalFetch(`${API}/patrocinadores/${id}`, {
                 headers: {
                     Authorization: token
                 }
@@ -3314,7 +3315,7 @@
             let textoBotao = "Cadastrar patrocinador"
 
             if (id) {
-                const res = await fetch(`${API}/patrocinadores/${id}`, {
+                const res = await portalFetch(`${API}/patrocinadores/${id}`, {
                     headers: {
                         Authorization: token
                     }
@@ -3453,7 +3454,7 @@
             const url = id ? `${API}/patrocinadores/${id}` : `${API}/patrocinadores`
             const metodo = id ? "PUT" : "POST"
 
-            const res = await fetch(url, {
+            const res = await portalFetch(url, {
                 method: metodo,
                 headers: {
                     Authorization: token
@@ -3478,7 +3479,7 @@
 
             if (!confirm(`Deseja alterar este patrocinador para "${status}"?`)) return
 
-            const res = await fetch(`${API}/patrocinadores/${id}/status`, {
+            const res = await portalFetch(`${API}/patrocinadores/${id}/status`, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
@@ -3510,7 +3511,7 @@
             if (anunciosPosicaoAtual && anunciosPosicaoAtual !== "todos") params.append("posicao", anunciosPosicaoAtual)
 
             try {
-                const res = await fetch(`${API}/anuncios?${params.toString()}`, {
+                const res = await portalFetch(`${API}/anuncios?${params.toString()}`, {
                     headers: {
                         Authorization: token
                     }
@@ -3674,7 +3675,7 @@
 
             const token = localStorage.getItem("token")
 
-            const res = await fetch(`${API}/patrocinadores`, {
+            const res = await portalFetch(`${API}/patrocinadores`, {
                 headers: {
                     Authorization: token
                 }
@@ -3690,7 +3691,7 @@
         async function verDadosAnuncio(id) {
             const token = localStorage.getItem("token")
 
-            const res = await fetch(`${API}/anuncios/${id}`, {
+            const res = await portalFetch(`${API}/anuncios/${id}`, {
                 headers: {
                     Authorization: token
                 }
@@ -3744,7 +3745,7 @@
             const token = localStorage.getItem("token")
 
             try {
-                const res = await fetch(`${API}/areas-ads`, {
+                const res = await portalFetch(`${API}/areas-ads`, {
                     headers: {
                         Authorization: token
                     }
@@ -3858,7 +3859,7 @@
 
                 if (!mudou) continue
 
-                await fetch(`${API}/areas-ads/${area._id}`, {
+                await portalFetch(`${API}/areas-ads/${area._id}`, {
                     method: "PUT",
                     headers: {
                         "Content-Type": "application/json",
@@ -3894,7 +3895,7 @@
             let textoBotao = "Cadastrar anúncio"
 
             if (id) {
-                const res = await fetch(`${API}/anuncios/${id}`, {
+                const res = await portalFetch(`${API}/anuncios/${id}`, {
                     headers: {
                         Authorization: token
                     }
@@ -4052,7 +4053,7 @@
             const url = id ? `${API}/anuncios/${id}` : `${API}/anuncios`
             const method = id ? "PUT" : "POST"
 
-            const res = await fetch(url, {
+            const res = await portalFetch(url, {
                 method,
                 headers: {
                     Authorization: token
@@ -4083,7 +4084,7 @@
 
             if (!confirm(`Deseja alterar o status deste anúncio para "${status}"?`)) return
 
-            const res = await fetch(`${API}/anuncios/${id}/status`, {
+            const res = await portalFetch(`${API}/anuncios/${id}/status`, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
@@ -4108,7 +4109,7 @@
 
             if (!confirm("Deseja remover este anúncio? Ele sairá da lista principal e deixará de aparecer no site.")) return
 
-            const res = await fetch(`${API}/anuncios/${id}/remover`, {
+            const res = await portalFetch(`${API}/anuncios/${id}/remover`, {
                 method: "PUT",
                 headers: {
                     Authorization: token
@@ -4201,7 +4202,7 @@
             const token = localStorage.getItem("token")
 
             try {
-                const res = await fetch(`${API}/areas-ads`, {
+                const res = await portalFetch(`${API}/areas-ads`, {
                     headers: {
                         Authorization: token
                     }
@@ -4278,7 +4279,7 @@
         async function buscarTodosAnunciosParaArea() {
             const token = localStorage.getItem("token")
 
-            const res = await fetch(`${API}/anuncios`, {
+            const res = await portalFetch(`${API}/anuncios`, {
                 headers: {
                     Authorization: token
                 }
@@ -4296,7 +4297,7 @@
         async function abrirFormularioAreaAds(id) {
             const token = localStorage.getItem("token")
 
-            const resArea = await fetch(`${API}/areas-ads/${id}`, {
+            const resArea = await portalFetch(`${API}/areas-ads/${id}`, {
                 headers: {
                     Authorization: token
                 }
@@ -4439,7 +4440,7 @@
                 return alert("Informe um tempo de troca válido. Mínimo: 2 segundos")
             }
 
-            const res = await fetch(`${API}/areas-ads/${id}`, {
+            const res = await portalFetch(`${API}/areas-ads/${id}`, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
@@ -4497,7 +4498,7 @@
             const token = localStorage.getItem("token")
 
             try {
-                const res = await fetch(`${API}/admin/logs`, {
+                const res = await portalFetch(`${API}/admin/logs`, {
                     headers: {
                         Authorization: token
                     }
@@ -4678,7 +4679,7 @@
             if (fotoFile.files[0]) formData.append("foto", fotoFile.files[0])
             else if (fotoUrl.value) formData.append("foto", fotoUrl.value)
 
-            const res = await fetch(`${API}/atendimento/${id}`, { method: "PUT", headers: { Authorization: token }, body: formData })
+            const res = await portalFetch(`${API}/atendimento/${id}`, { method: "PUT", headers: { Authorization: token }, body: formData })
             const data = await res.json()
             if (!res.ok) return alert(data.erro || "Erro ao atualizar")
 
@@ -4789,7 +4790,7 @@
                 return alert("A senha precisa ter no mínimo 8 caracteres.")
             }
 
-            const res = await fetch(`${API}/auth/register`, {
+            const res = await portalFetch(`${API}/auth/register`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ nome, email, senha, cpf })
@@ -4826,7 +4827,7 @@
 
         async function solicitarRedefinicao() {
             try {
-                const res = await fetch(`${API}/auth/solicitar-redefinicao`, {
+                const res = await portalFetch(`${API}/auth/solicitar-redefinicao`, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ email: emailRedefinir.value.trim() }), signal: AbortSignal.timeout(20000)
                 })
@@ -4841,7 +4842,7 @@
             if (!/^[a-f\d]{64}$/.test(token)) return alert('Cole o código completo recebido por email.')
             if (!senhaTemMinimo8(novaSenha)) return alert('A senha precisa ter no mínimo 8 caracteres.')
             try {
-                const res = await fetch(`${API}/auth/redefinir-senha`, {
+                const res = await portalFetch(`${API}/auth/redefinir-senha`, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ token, novaSenha }), signal: AbortSignal.timeout(20000)
                 })
@@ -4901,6 +4902,7 @@
             if (document.getElementById("redefinirBox")) {
                 redefinirBox.style.display = "none"
             }
+            portalMostrarAvisoSessao()
         }
 
 

@@ -6,7 +6,7 @@
     const price = p => p.fundingType === 'courtesy' ? 'Cortesia · sem cobrança' : money(p.cents)
     const money = value => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value / 100)
     async function request(path, { method = 'GET', body } = {}) {
-        const response = await fetch(API + '/admin/parceiros' + path, { method, headers: { Authorization: localStorage.getItem('token') || '', ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) }, body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(28000) })
+        const response = await portalFetch(API + '/admin/parceiros' + path, { method, headers: { Authorization: localStorage.getItem('token') || '', ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) }, body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(28000) })
         const data = await response.json().catch(() => ({}))
         if (!response.ok) throw new Error(data.erro || 'Não foi possível carregar a revisão. Entre novamente se necessário.')
         return data

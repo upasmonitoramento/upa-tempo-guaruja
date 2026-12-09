@@ -34,7 +34,7 @@
             salvarUsuarioLocal(data.user)
             atualizarInterfaceUsuario()
             status.textContent = ''
-            if (byId('login').style.display !== 'none') mostrarLista()
+            if (!await portalConcluirLogin() && byId('login').style.display !== 'none') mostrarLista()
         } catch {
             status.textContent = 'Não foi possível conectar. Verifique sua internet e tente novamente.'
         } finally {

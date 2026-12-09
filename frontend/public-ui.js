@@ -10,6 +10,75 @@ var portalSaveData = Boolean(navigator.connection && navigator.connection.saveDa
 var portalFavorites = new Set()
 var portalFavoritesOnly = false
 var portalDetailReturn = 'home'
+var portalLoginRequired = false
+var portalAuthReturn = null
+
+function portalMostrarAvisoSessao() {
+    if (!portalLoginRequired) return
+    let message = document.getElementById('portalSessionMessage')
+    if (!message) {
+        message = document.createElement('p')
+        message.id = 'portalSessionMessage'
+        message.className = 'session-login-notice'
+        message.setAttribute('role', 'status')
+        document.querySelector('#loginBox h2')?.after(message)
+    }
+    message.textContent = 'Sua sessão foi encerrada. Entre novamente para continuar com segurança.'
+}
+
+function portalSessaoExpirada(sentToken) {
+    if (!sentToken || localStorage.getItem('token') !== sentToken) return false
+    const view = document.body.dataset.portalView
+    const protectedView = ['admin', 'profile', 'form'].includes(view)
+    const section = document.querySelector('#adminHub [data-hub-section][aria-current="page"]')?.dataset.hubSection
+    portalAuthReturn = protectedView ? { view, section: ['overview','cities','ads','team','notices','history','help'].includes(section) ? section : 'overview' } : null
+    portalLoginRequired = true
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    window.dispatchEvent(new CustomEvent('portal:session-expired'))
+    for (const id of ['perfilNome','perfilEmail','perfilCpf','perfilSenha','senha']) {
+        const field = document.getElementById(id)
+        if (field) field.value = ''
+    }
+    document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close())
+    if (document.getElementById('modalAdmin')) fecharModalAdmin()
+    atualizarInterfaceUsuario()
+    if (protectedView) {
+        mostrarLogin()
+        portalMostrarAvisoSessao()
+        document.getElementById('email')?.focus({ preventScroll: true })
+    } else if (view === 'login') portalMostrarAvisoSessao()
+    return true
+}
+
+async function portalFetch(input, init) {
+    let sentToken = null
+    try {
+        const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, API)
+        const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined))
+        const candidate = headers.get('Authorization')?.replace(/^Bearer\s+/i, '')
+        if (url.origin === new URL(API).origin && candidate && candidate === localStorage.getItem('token') &&
+            !/^\/auth\/(?:login|register|sair|solicitar-redefinicao|redefinir-senha)(?:\/|$)/.test(url.pathname) &&
+            !/^\/parceiros(?:\/|$)/.test(url.pathname)) sentToken = candidate
+    } catch { /* Invalid requests retain fetch's normal error behavior. */ }
+    const response = await fetch(input, init)
+    if (response.status === 401 && sentToken) portalSessaoExpirada(sentToken)
+    return response
+}
+
+async function portalConcluirLogin() {
+    const target = portalAuthReturn
+    portalAuthReturn = null
+    portalLoginRequired = false
+    document.getElementById('portalSessionMessage')?.remove()
+    if (!target) return false
+    const role = getUser()?.tipo
+    if (target.view === 'admin' && role === 'admin') await abrirPainelAdmin(target.section)
+    else if (target.view === 'profile') await abrirPerfil()
+    else if (target.view === 'form' && ['admin','funcionario'].includes(role)) mostrarForm()
+    else abrirConta()
+    return true
+}
 try {
     const ids = JSON.parse(localStorage.getItem('saude:favorite-unit-ids:v1') || '[]')
     if (Array.isArray(ids)) ids.filter(id => typeof id === 'string').forEach(id => portalFavorites.add(id))
@@ -513,7 +582,7 @@ async function sincronizarPerfilSessao() {
     const token = localStorage.getItem('token')
     if (!token) return
     try {
-        const response = await fetch(`${API}/auth/perfil`, { headers: { Authorization: token } })
+        const response = await portalFetch(`${API}/auth/perfil`, { headers: { Authorization: token } })
         if (!response.ok || token !== localStorage.getItem('token')) return
         const user = await response.json()
         if (token !== localStorage.getItem('token')) return

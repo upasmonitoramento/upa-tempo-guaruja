@@ -11,7 +11,7 @@ module.exports = async (req, res, next) => {
 
     if (!token) {
         return res.status(401).json({
-            erro: "Token não enviado"
+            erro: "Entre na sua conta para continuar.", codigo: "AUTH_REQUIRED"
         })
     }
 
@@ -31,7 +31,7 @@ module.exports = async (req, res, next) => {
             return res.status(503).json({ erro: "Não foi possível validar sua sessão. Tente novamente." })
         }
         if (!user || Number(decoded.sessionVersion || 0) !== Number(user.sessionVersion || 0)) {
-            return res.status(401).json({ erro: "Sessão encerrada. Entre novamente." })
+            return res.status(401).json({ erro: "Sua sessão foi encerrada. Entre novamente para continuar.", codigo: "SESSION_EXPIRED" })
         }
         const suspensionExpired = user.status === "suspenso" && user.suspensoAte && new Date(user.suspensoAte) <= new Date()
         if (user.status && user.status !== "ativo" && !suspensionExpired) {
@@ -45,7 +45,7 @@ module.exports = async (req, res, next) => {
     } catch {
 
         return res.status(401).json({
-            erro: "Token inválido"
+            erro: "Sua sessão foi encerrada. Entre novamente para continuar.", codigo: "SESSION_EXPIRED"
         })
     }
 }

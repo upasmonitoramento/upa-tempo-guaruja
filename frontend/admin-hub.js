@@ -6,8 +6,8 @@ const sections = { overview:['Visão geral','grid'], cities:['Cidades e unidades
 let root, content, current = 'overview', cities = [], city = '', generation = 0, legacyNodes = [], busy = false
 window.portalLegacyAdmin = abrirPainelAdminLegacy
 async function api(path,{method='GET',body}={}) {
- const res=await fetch(API+path,{method,headers:{Authorization:localStorage.getItem('token')||'',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(20000)})
- const data=await res.json().catch(()=>({})); if(!res.ok) throw new Error(data.erro||'Não foi possível concluir. Verifique sua sessão e tente novamente.');return data
+ const res=await portalFetch(API+path,{method,headers:{Authorization:localStorage.getItem('token')||'',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(20000)})
+ const data=await res.json().catch(()=>({})); if(!res.ok) throw Object.assign(new Error(data.erro||'Não foi possível concluir. Verifique sua sessão e tente novamente.'),{status:res.status});return data
 }
 function status(text,error=false){const el=root.querySelector('[data-hub-status]');el.textContent=text||'';el.classList.toggle('is-error',error)}
 function restoreLegacy(){if(!legacyNodes.length)return;fecharModalAdmin();for(const [node,place] of legacyNodes){place.replaceWith(node);if(node.id==='adminPanel')node.style.display='none'}legacyNodes=[]}
@@ -69,8 +69,9 @@ async function open(section='overview'){
  else if(current==='help')await window.renderAdminHelp(content)
  else {content.innerHTML='<section class="hub-card"><h2>Avisos ao público</h2><p>Use apenas quando precisar comunicar manutenção ou uma informação importante. O visitante pode fechar o aviso, que também desaparece após sete segundos.</p><button data-notice>Editar aviso</button></section>';content.querySelector('[data-notice]').onclick=conectaEditarAviso}
  if(ticket===generation && !content.contains(document.activeElement))content.focus({preventScroll:true})
- }catch(error){status(error.message,true);content.innerHTML='<section class="hub-card"><h2>Não foi possível carregar esta área</h2><p>Tente Atualizar. Nenhum cadastro foi alterado.</p></section>'}
+ }catch(error){if(ticket!==generation||error.status===401)return;status(error.message,true);content.innerHTML='<section class="hub-card"><h2>Não foi possível carregar esta área</h2><p>Tente Atualizar. Nenhum cadastro foi alterado.</p></section>'}
 }
-window.abrirPainelAdmin=section=>open(({usuarios:'team',historico:'history',cidades:'cities',publicidade:'ads'})[section]||'overview')
+window.addEventListener('portal:session-expired',()=>{generation++;busy=false;if(root){delete content.portalCleanup;restoreLegacy();content.replaceChildren();root.hidden=true}})
+window.abrirPainelAdmin=section=>open(Object.hasOwn(sections,section)?section:({usuarios:'team',historico:'history',cidades:'cities',publicidade:'ads'})[section]||'overview')
 window.abrirComercial=()=>open('ads')
 })()

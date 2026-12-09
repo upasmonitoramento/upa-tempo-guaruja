@@ -14,7 +14,7 @@
         const headers = {}
         if (admin) headers.Authorization = sessionToken()
         if (body) headers["Content-Type"] = "application/json"
-        const response = await fetch(origin + "/comercial" + path, { method, headers, body: body ? JSON.stringify(body) : undefined })
+        const response = await (globalThis.portalFetch || fetch)(origin + "/comercial" + path, { method, headers, body: body ? JSON.stringify(body) : undefined })
         const data = await response.json().catch(() => ({}))
         if (!response.ok) throw new Error(data.erro || ({
             401: "Entre novamente para continuar.",
