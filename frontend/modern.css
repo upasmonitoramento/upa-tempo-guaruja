@@ -89,6 +89,17 @@ body[data-portal-view="map"] .site-footer { display: none; }
 .unit-card-title { margin-bottom: 14px; font-size: 21px; font-weight: 700; }
 .unit-card-kicker { color: var(--health-muted); font-size: 9px; letter-spacing: .8px; }
 .unit-card-metrics { margin-bottom: 11px; padding-bottom: 12px; gap: 12px; }
+.unit-card-specialties-body { flex: 1; min-width: 0; }
+.unit-card-specialties .specialty-list { display: grid; gap: 5px; margin: 6px 0 0; padding: 0; list-style: none; }
+.unit-card-specialties .specialty-item { display: flex; align-items: baseline; gap: 6px; color: var(--health-ink); font-size: 12px; font-weight: 550; line-height: 1.4; }
+.specialty-item > span { min-width: 0; overflow-wrap: anywhere; }
+.specialty-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: 0 0 7px; background: #64748b; }
+.specialty-clinical { background: #16834f; }
+.specialty-pediatrics { background: #d13d50; }
+.specialty-dentistry { background: #1554b5; }
+.specialty-orthopedics { background: #9a640d; }
+.specialty-psychiatry { background: #8055a8; }
+.unit-card-specialties .specialty-unavailable { display: block; margin-top: 6px; color: var(--health-muted); font-size: 12px; line-height: 1.4; }
 .unit-card-metric strong { color: var(--health-ink); font-size: 24px; font-weight: 700; }
 .unit-card-metric:nth-child(2) strong { color: var(--health-ink); font-size: 19px; }
 .unit-card-action { color: var(--health-blue); background: #eef3fb; border-color: transparent; border-radius: 9px; font-weight: 650; }

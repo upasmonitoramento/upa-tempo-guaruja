@@ -17,7 +17,12 @@ const fixture = photoAssets.slice(0, 2).map((asset, index) => ({
     _id: asset.id, upa: asset.name, endereco: 'Rua de exemplo, 100 - Guarujá - SP',
     foto: asset.originalURL, lat: -23.98 - index * 0.01, lng: -46.25,
     tempo_minutos: 20 + index * 20, tempo_espera: `${20 + index * 20} min`,
-    medicosPlantao: [{ nome: 'Dra. Exemplo', especialidade: 'Clínico Geral' }], data: '2026-11-13T12:00:00Z'
+    medicosPlantao: index ? [{ nome: 'Dra. Exemplo', especialidade: 'Clínico Geral' }] : [
+        { nome: 'Dra. Exemplo', especialidade: 'Clínico Geral' },
+        { nome: 'Dr. Pediatra de exemplo', especialidade: 'Pediatria' },
+        { nome: 'Dra. Dentista de exemplo', especialidade: 'Odontologia' },
+        { nome: 'Dr. Segundo clínico', especialidade: ' clinico GERAL ' }
+    ], data: '2026-11-13T12:00:00Z'
 }))
 const emptyLists = ['/anuncios/publicos', '/areas-ads/publicas', '/admin/usuarios', '/patrocinadores', '/anuncios', '/areas-ads', '/admin/logs', '/comercial/painel']
 
@@ -110,6 +115,26 @@ async function check(browser, kind, origin, width, height) {
         await page.locator('.unit-card').first().waitFor()
         await view(page, 'home')
         await noOverflow(page, `${kind}/${width}/home`)
+        const firstCard = page.locator('.unit-card').first()
+        assert.deepEqual(await firstCard.locator('.specialty-item').allTextContents(), ['Clínico geral', 'Pediatria', 'Odontologia'])
+        assert.ok((await firstCard.innerText()).includes('Tempo de espera'))
+        assert.ok((await firstCard.innerText()).includes('Cadastro de exemplo'))
+        assert.ok(!(await firstCard.innerText()).includes('Dra. Exemplo'), 'Professional names belong in details')
+        assert.ok(!(await firstCard.innerText()).includes('Equipe cadastrada'))
+        for (const [key, color] of [['clinical', 'rgb(22, 131, 79)'], ['pediatrics', 'rgb(209, 61, 80)'], ['dentistry', 'rgb(21, 84, 181)']]) {
+            assert.equal(await firstCard.locator('.specialty-' + key).evaluate(el => getComputedStyle(el).backgroundColor), color)
+        }
+        const edgeCases = await page.evaluate(() => ({
+            unavailable: portalEspecialidades({ dataMode: 'unavailable', medicosPlantao: [{ nome: 'Old', especialidade: 'Pediatria' }] }),
+            legacy: portalEspecialidades({ especialidade: 'Clínico Geral, Pediatra; Dentista / CLINICO GERAL' }).map(s => s.label),
+            unnamed: portalEspecialidades({ medicosPlantao: [{ especialidade: 'Odontologia' }] }).map(s => s.label),
+            unsafe: portalEspecialidadesMarkup({ medicosPlantao: [{ especialidade: '<img src=x onerror=alert(1)>' }] })
+        }))
+        assert.deepEqual(edgeCases.unavailable, [])
+        assert.deepEqual(edgeCases.legacy, ['Clínico geral', 'Pediatria', 'Odontologia'])
+        assert.deepEqual(edgeCases.unnamed, ['Odontologia'])
+        assert.ok(edgeCases.unsafe.includes('&lt;img') && !edgeCases.unsafe.includes('<img'))
+        if (width === 390 || width === 1440) await firstCard.screenshot({ path: path.join(screenshotRoot, `${kind}-${width}-specialties.png`) })
         if (mobile) {
             assert.equal(await page.locator('#portalBottomNav').isVisible(), true)
             const header = await page.locator('.topbar').boundingBox()
@@ -125,6 +150,7 @@ async function check(browser, kind, origin, width, height) {
         await view(page, 'detail')
         assert.equal(await page.locator('#portalBottomNav [aria-current="page"]').getAttribute('data-destination'), 'home', 'Detail should retain its home navigation destination')
         await page.locator('.detail-topline').waitFor()
+        await page.locator('.staff-item').getByText('Dra. Exemplo', { exact: true }).waitFor()
         if (mobile) {
             assert.equal(await page.locator('#portalBottomNav').isVisible(), false)
             assert.equal(await page.locator('.topbar').isVisible(), false)

@@ -230,6 +230,35 @@ function portalMedicos(u) {
     return medicosDaUnidade(u).filter(m => m.nome && !/enfermagem/i.test(m.especialidade || ''))
 }
 
+function portalEspecialidades(u) {
+    if (portalDataMode(u) === 'unavailable') return []
+    const categories = [
+        { key: 'clinical', label: 'Clínico geral', matches: /^(?:clinico(?: geral)?|clinica(?: geral| medica)?|medicina geral)$/ },
+        { key: 'pediatrics', label: 'Pediatria', matches: /^(?:pediatria|pediatra|medicina infantil)$/ },
+        { key: 'dentistry', label: 'Odontologia', matches: /^(?:odontologia|dentista|odontologo|cirurgiao[ -]dentista|atendimento odontologico)$/ },
+        { key: 'orthopedics', label: 'Ortopedia', matches: /^ortoped(?:ia|ista)$/ },
+        { key: 'psychiatry', label: 'Psiquiatria', matches: /^psiquiatr(?:ia|a)$/ }
+    ]
+    const found = new Map()
+    for (const professional of medicosDaUnidade(u)) {
+        for (const value of String(professional.especialidade || '').split(/[,;|/]/)) {
+            const label = value.trim().replace(/\s+/g, ' ')
+            const normalized = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR')
+            if (!normalized || normalized === '-' || /enfermagem|nao informad[ao]/.test(normalized)) continue
+            const category = categories.find(item => item.matches.test(normalized))
+            const id = category?.key || normalized
+            if (!found.has(id)) found.set(id, category || { key: 'other', label })
+        }
+    }
+    return [...found.values()]
+}
+
+function portalEspecialidadesMarkup(u) {
+    const specialties = portalEspecialidades(u)
+    if (!specialties.length) return '<span class="specialty-unavailable">Não informadas</span>'
+    return `<ul class="specialty-list" aria-label="Especialidades informadas">${specialties.map(item => `<li class="specialty-item"><i class="specialty-dot specialty-${item.key}" aria-hidden="true"></i><span>${escapeHTML(item.label)}</span></li>`).join('')}</ul>`
+}
+
 function portalAtualizacao(u) {
     const date = new Date(u.observadoEm || u.data || u.updatedAt || '')
     if (!Number.isFinite(date.getTime())) return 'Data não informada'
@@ -271,7 +300,6 @@ function carregarLista() {
                         </div>
                     </section>
                     <div id="cardsContainer" class="unit-grid">${filtered.length ? filtered.map((u,i) => {
-                        const count = portalMedicos(u).length
                         const status = statusDaUnidade(u)
                         const index = ordenarUnidades(unidades).findIndex(item => item._id === u._id)
                         const slot = 11 + index % 5
@@ -280,7 +308,7 @@ function carregarLista() {
                         return `<article id="card-upa-${escapeHTML(u._id)}" class="unit-card">
                             <div class="unit-card-media">${portalPhoto(u,i === 0)}<span class="unit-card-status status-${status}"><i class="status-dot-${status}"></i>${escapeHTML(textoStatusTempo(status))}</span></div>
                             <div class="unit-card-content"><p class="unit-card-kicker">UNIDADE DE ATENDIMENTO</p><h2 class="unit-card-title">${escapeHTML(nomeCurtoUPA(u))}</h2>
-                            <div class="unit-card-metrics"><div class="unit-card-metric">${portalIcon('clock')}<span><small>${mode === "demo" ? "Espera de exemplo" : "Tempo de espera"}</small><strong>${escapeHTML(portalTempo(u))}</strong></span></div><div class="unit-card-metric">${portalIcon('team')}<span><small>Equipe cadastrada</small><strong>${count ? `${count} ${count === 1 ? 'médico' : 'médicos'}` : 'Não informada'}</strong></span></div></div>
+                            <div class="unit-card-metrics"><div class="unit-card-metric">${portalIcon('clock')}<span><small>Tempo de espera</small><strong>${escapeHTML(portalTempo(u))}</strong></span></div><div class="unit-card-metric unit-card-specialties">${portalIcon('team')}<div class="unit-card-specialties-body"><span class="metric-label">Especialidades</span>${portalEspecialidadesMarkup(u)}</div></div></div>
                             <p class="unit-card-updated">${mode === "demo" ? "Cadastro de exemplo · " + escapeHTML(portalAtualizacao(u)) : mode === "unavailable" ? "Atendimento 24h · tempos e equipes não informados" : "Atualização manual · " + escapeHTML(portalAtualizacao(u))}</p>
                             <button class="unit-card-action" aria-label="Ver detalhes de ${escapeHTML(nomeCurtoUPA(u))}" onclick="verDetalhesPorId('${escapeHTML(u._id)}')">Ver detalhes ${portalIcon('arrow')}</button>
                             ${portalAdSlot(cardId,slot,'ads-slot-card',`data-card-ad="${slot}"`)}</div></article>`
