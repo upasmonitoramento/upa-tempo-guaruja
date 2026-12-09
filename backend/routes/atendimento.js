@@ -17,6 +17,35 @@ router.get('/', async (req, res) => {
     if (!city || city.estado !== 'published') return res.status(400).json({ erro: 'Cidade indisponível.' })
     res.json(await catalog.units(slug))
 })
+function specialtyWaitRows(input) {
+    const invalid = message => Object.assign(new Error(message), { status: 400 })
+    let rows = input
+    if (typeof rows === 'string') {
+        try { rows = JSON.parse(rows) } catch { throw invalid('Lista de tempos por especialidade inválida.') }
+    }
+    if (!Array.isArray(rows) || rows.length > 20) throw invalid('Informe uma lista com até 20 especialidades.')
+    const seen = new Set()
+    return rows.map(row => {
+        if (!row || typeof row !== 'object' || Array.isArray(row) || typeof row.especialidade !== 'string') throw invalid('Confira as especialidades e seus tempos de espera.')
+        let label = row.especialidade.trim().replace(/\s+/g, ' ')
+        if (!label || label.length > 120) throw invalid('Informe uma especialidade com até 120 caracteres.')
+        let key = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR')
+        const canonical = [
+            [/^(?:clinico(?: geral)?|clinica(?: geral| medica)?|medicina geral)$/, 'Clínico Geral'],
+            [/^(?:pediatria|pediatra|medicina infantil)$/, 'Pediatria'],
+            [/^(?:odontologia|dentista|odontologo|cirurgiao[ -]dentista|atendimento odontologico)$/, 'Odontologia'],
+            [/^ortoped(?:ia|ista)$/, 'Ortopedia'],
+            [/^psiquiatr(?:ia|a)$/, 'Psiquiatria']
+        ].find(([pattern]) => pattern.test(key))
+        if (canonical) { label = canonical[1]; key = label.toLocaleLowerCase('pt-BR') }
+        if (seen.has(key)) throw invalid('Informe cada especialidade uma única vez.')
+        seen.add(key)
+        const raw = row.tempo_minutos
+        const minutes = raw == null || typeof raw === 'string' && raw.trim() === '' ? null : raw
+        if (minutes !== null && (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 0 || minutes > 1440)) throw invalid('O tempo por especialidade deve ter minutos inteiros entre 0 e 1440, ou ficar sem informação.')
+        return { especialidade: label, tempo_minutos: minutes }
+    })
+}
 function operational(body, existing = {}) {
     const data = {}
     let touched = false
@@ -33,6 +62,10 @@ function operational(body, existing = {}) {
             if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1440) throw Object.assign(new Error('Tempo deve estar entre 0 e 1440 minutos.'), { status: 400 })
             data.tempo_minutos = minutes; data.tempo_espera = `${minutes} min`; data.status = minutes <= 25 ? 'normal' : minutes < 70 ? 'lotado' : 'critico'
         }
+        touched = true
+    }
+    if (body.esperaPorEspecialidade !== undefined) {
+        data.esperaPorEspecialidade = specialtyWaitRows(body.esperaPorEspecialidade)
         touched = true
     }
     if (body.medicosPlantao !== undefined) {
@@ -55,7 +88,7 @@ function operational(body, existing = {}) {
     if (touched) {
         data.dataMode = data.dataMode || 'manual'
         data.data = new Date()
-        if (data.dataMode === 'unavailable') Object.assign(data, { tempo_minutos: null, tempo_espera: null, status: 'desconhecido', medico: '', especialidade: '', medicosPlantao: [], data: null })
+        if (data.dataMode === 'unavailable') Object.assign(data, { tempo_minutos: null, tempo_espera: null, esperaPorEspecialidade: [], status: 'desconhecido', medico: '', especialidade: '', medicosPlantao: [], data: null })
     }
     return data
 }

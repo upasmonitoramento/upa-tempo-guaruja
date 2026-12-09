@@ -149,6 +149,22 @@ body[data-portal-view="map"] .site-footer { display: none; }
 .detail-info .info-unavailable { color: var(--health-ink); font-size: 18px; line-height: 1.4; margin-top: 6px; }
 .detail-info :is(span,small) { margin: 0; font-size: 11px; line-height: 1.5; }
 .detail-info small { margin-top: 6px; }
+.detail-specialty-waits { margin: 0 0 20px; padding: 0 0 14px; border-bottom: 1px solid var(--health-line); }
+.detail-specialty-waits h2 { margin: 0 0 8px; color: var(--health-ink); font-size: 14px; line-height: 1.4; font-weight: 650; }
+.detail-wait-list { margin: 0; padding: 0; list-style: none; }
+.detail-wait-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 8px 0; font-size: 13px; line-height: 1.4; }
+.detail-wait-specialty { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow-wrap: anywhere; color: var(--health-ink); }
+.detail-wait-list strong { flex: none; color: var(--health-blue); font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.detail-wait-list .is-unavailable, .detail-wait-empty { color: var(--health-muted); font-size: 12px; font-weight: 450; }
+.detail-wait-empty { margin: 0; line-height: 1.5; }
+#formulario .specialty-wait-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; align-items: end; gap: 8px; margin-bottom: 12px; }
+#formulario .specialty-wait-editor { min-width: 0; margin: 8px 0 18px; padding: 14px 0 0; border: 0; border-top: 1px solid var(--health-line); }
+#formulario .specialty-wait-editor legend { padding: 0 8px 0 0; color: var(--health-ink); font-size: 14px; font-weight: 650; }
+#formulario .specialty-wait-editor > p { margin: 0 0 12px; color: var(--health-muted); font-size: 12px; line-height: 1.5; }
+#formulario .specialty-wait-field { display: grid; gap: 5px; min-width: 0; font-size: 12px; color: var(--health-muted); }
+#formulario .specialty-wait-field :is(input,select) { min-width: 0; margin: 0; width: 100%; box-sizing: border-box; }
+#formulario .specialty-wait-row button { margin: 0; padding: 8px 10px; background: #edf3fb !important; color: var(--health-blue) !important; }
+@media(max-width:480px){#formulario .specialty-wait-row{grid-template-columns:minmax(0,1fr) 90px;gap:7px}#formulario .specialty-wait-row button{grid-column:1/-1;justify-self:start;min-height:36px;padding:5px 10px;font-size:12px}}
 .detail-contact .detalhe-telefone-box { padding: 0 !important; border-radius: 0 !important; background: transparent !important; }
 .detail-contact .detalhe-telefone-box > div:first-child { margin-bottom: 3px !important; color: var(--health-muted) !important; font-size: 10px !important; font-weight: 600 !important; letter-spacing: .6px !important; }
 .detail-contact .detalhe-telefone-box > div:last-child { display: flex !important; flex-direction: row !important; flex-wrap: wrap; gap: 0 18px !important; }

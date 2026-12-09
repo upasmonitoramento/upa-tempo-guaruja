@@ -17,6 +17,11 @@ const fixture = photoAssets.slice(0, 2).map((asset, index) => ({
     _id: asset.id, upa: asset.name, endereco: 'Rua de exemplo, 100 - Guarujá - SP',
     foto: asset.originalURL, lat: -23.98 - index * 0.01, lng: -46.25,
     tempo_minutos: 20 + index * 20, tempo_espera: `${20 + index * 20} min`,
+    esperaPorEspecialidade: index ? [] : [
+        { especialidade: 'Clínico Geral', tempo_minutos: 15 },
+        { especialidade: 'Pediatria', tempo_minutos: 0 },
+        { especialidade: 'Odontologia', tempo_minutos: null }
+    ],
     medicosPlantao: index ? [{ nome: 'Dra. Exemplo', especialidade: 'Clínico Geral' }] : [
         { nome: 'Dra. Exemplo', especialidade: 'Clínico Geral' },
         { nome: 'Dr. Pediatra de exemplo', especialidade: 'Pediatria' },
@@ -128,11 +133,15 @@ async function check(browser, kind, origin, width, height) {
             unavailable: portalEspecialidades({ dataMode: 'unavailable', medicosPlantao: [{ nome: 'Old', especialidade: 'Pediatria' }] }),
             legacy: portalEspecialidades({ especialidade: 'Clínico Geral, Pediatra; Dentista / CLINICO GERAL' }).map(s => s.label),
             unnamed: portalEspecialidades({ medicosPlantao: [{ especialidade: 'Odontologia' }] }).map(s => s.label),
+            legacyWait: portalTemposEspecialidade({ tempo_minutos: 45, especialidade: 'Clínico Geral' }).map(s => s.minutes),
+            waitOnly: portalTemposEspecialidade({ esperaPorEspecialidade: [{ especialidade: 'Dentista', tempo_minutos: 12 }] }).map(s => [s.label, s.minutes]),
             unsafe: portalEspecialidadesMarkup({ medicosPlantao: [{ especialidade: '<img src=x onerror=alert(1)>' }] })
         }))
         assert.deepEqual(edgeCases.unavailable, [])
         assert.deepEqual(edgeCases.legacy, ['Clínico geral', 'Pediatria', 'Odontologia'])
         assert.deepEqual(edgeCases.unnamed, ['Odontologia'])
+        assert.deepEqual(edgeCases.legacyWait, [null], 'General wait must not be presented as a specialty wait')
+        assert.deepEqual(edgeCases.waitOnly, [['Odontologia', 12]])
         assert.ok(edgeCases.unsafe.includes('&lt;img') && !edgeCases.unsafe.includes('<img'))
         if (width === 390 || width === 1440) await firstCard.screenshot({ path: path.join(screenshotRoot, `${kind}-${width}-specialties.png`) })
         if (mobile) {
@@ -151,6 +160,11 @@ async function check(browser, kind, origin, width, height) {
         assert.equal(await page.locator('#portalBottomNav [aria-current="page"]').getAttribute('data-destination'), 'home', 'Detail should retain its home navigation destination')
         await page.locator('.detail-topline').waitFor()
         await page.locator('.staff-item').getByText('Dra. Exemplo', { exact: true }).waitFor()
+        assert.equal(await page.locator('.detail-info-grid small').count(), 0, 'Remove the two metric descriptions')
+        assert.deepEqual(await page.locator('.detail-wait-specialty').allTextContents(), ['Clínico geral', 'Pediatria', 'Odontologia'])
+        assert.deepEqual(await page.locator('.detail-wait-list strong').allTextContents(), ['15 min', '0 min', 'Não informado'])
+        assert.equal(await page.locator('.detail-example-label').innerText(), 'DADOS DE DEMONSTRAÇÃO')
+        if (width === 390 || width === 1440) await page.locator('.detail-body').screenshot({ path: path.join(screenshotRoot, `${kind}-${width}-specialty-waits.png`) })
         if (mobile) {
             assert.equal(await page.locator('#portalBottomNav').isVisible(), false)
             assert.equal(await page.locator('.topbar').isVisible(), false)

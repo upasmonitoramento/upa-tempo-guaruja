@@ -230,8 +230,7 @@ function portalMedicos(u) {
     return medicosDaUnidade(u).filter(m => m.nome && !/enfermagem/i.test(m.especialidade || ''))
 }
 
-function portalEspecialidades(u) {
-    if (portalDataMode(u) === 'unavailable') return []
+function portalEspecialidade(value) {
     const categories = [
         { key: 'clinical', label: 'Clínico geral', matches: /^(?:clinico(?: geral)?|clinica(?: geral| medica)?|medicina geral)$/ },
         { key: 'pediatrics', label: 'Pediatria', matches: /^(?:pediatria|pediatra|medicina infantil)$/ },
@@ -239,18 +238,39 @@ function portalEspecialidades(u) {
         { key: 'orthopedics', label: 'Ortopedia', matches: /^ortoped(?:ia|ista)$/ },
         { key: 'psychiatry', label: 'Psiquiatria', matches: /^psiquiatr(?:ia|a)$/ }
     ]
+    const label = String(value || '').trim().replace(/\s+/g, ' ')
+    const normalized = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR')
+    if (!normalized || normalized === '-' || /enfermagem|nao informad[ao]/.test(normalized)) return null
+    const category = categories.find(item => item.matches.test(normalized))
+    return category ? { id: category.key, key: category.key, label: category.label } : { id: normalized, key: 'other', label }
+}
+
+function portalEspecialidades(u) {
+    if (portalDataMode(u) === 'unavailable') return []
     const found = new Map()
-    for (const professional of medicosDaUnidade(u)) {
-        for (const value of String(professional.especialidade || '').split(/[,;|/]/)) {
-            const label = value.trim().replace(/\s+/g, ' ')
-            const normalized = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR')
-            if (!normalized || normalized === '-' || /enfermagem|nao informad[ao]/.test(normalized)) continue
-            const category = categories.find(item => item.matches.test(normalized))
-            const id = category?.key || normalized
-            if (!found.has(id)) found.set(id, category || { key: 'other', label })
+    const waits = Array.isArray(u?.esperaPorEspecialidade) ? u.esperaPorEspecialidade : []
+    for (const professional of [...medicosDaUnidade(u), ...waits]) {
+        for (const value of String(professional?.especialidade || '').split(/[,;|/]/)) {
+            const category = portalEspecialidade(value)
+            if (category && !found.has(category.id)) found.set(category.id, category)
         }
     }
     return [...found.values()]
+}
+
+function portalTemposEspecialidade(u) {
+    const times = new Map()
+    for (const wait of Array.isArray(u?.esperaPorEspecialidade) ? u.esperaPorEspecialidade : []) {
+        const specialty = portalEspecialidade(wait?.especialidade)
+        const minutes = wait?.tempo_minutos
+        if (specialty && !times.has(specialty.id)) times.set(specialty.id, Number.isInteger(minutes) && minutes >= 0 && minutes <= 1440 ? minutes : null)
+    }
+    return portalEspecialidades(u).map(specialty => ({ ...specialty, minutes: times.get(specialty.id) ?? null }))
+}
+
+function htmlTemposEspecialidade(u) {
+    const times = portalTemposEspecialidade(u)
+    return `<section class="detail-specialty-waits" aria-labelledby="temposEspecialidadesTitulo"><h2 id="temposEspecialidadesTitulo">Tempo de espera por especialidade</h2>${times.length ? `<ul class="detail-wait-list">${times.map(item => `<li><span class="detail-wait-specialty"><i class="specialty-dot specialty-${item.key}" aria-hidden="true"></i>${escapeHTML(item.label)}</span><strong class="${item.minutes === null ? 'is-unavailable' : ''}">${item.minutes === null ? 'Não informado' : item.minutes === 0 ? '0 min' : escapeHTML(formatarTempo(item.minutes))}</strong></li>`).join('')}</ul>` : '<p class="detail-wait-empty">Especialidades ainda não informadas.</p>'}</section>`
 }
 
 function portalEspecialidadesMarkup(u) {
@@ -339,7 +359,8 @@ function verDetalhes(u) {
         <div class="detail-topline detail-toolbar"><button class="detail-back" aria-label="Voltar para unidades" onclick="portalBackToUnits()">${portalIcon('back')}</button><span class="detail-context-title">${escapeHTML(nomeCurtoUPA(u))}</span><button type="button" class="detail-favorite" aria-label="${portalFavorites.has(String(u._id)) ? 'Remover dos favoritos' : 'Favoritar unidade'}" aria-pressed="${portalFavorites.has(String(u._id))}" onclick="portalToggleFavorite('${escapeHTML(u._id)}',this)">${portalIcon('heart')}</button></div>
         <article class="detail-grid"><div class="detail-media">${portalPhoto(u,false,true)}</div><div class="detail-body">
             <p class="detail-example-label">${mode === "demo" ? "DADOS DE DEMONSTRAÇÃO" : mode === "manual" ? "INFORMAÇÕES CADASTRADAS PELA EQUIPE" : "UNIDADE DE PRONTO ATENDIMENTO 24H"}</p><h1 class="detail-title">${escapeHTML(nomeCurtoUPA(u))}</h1><p class="detail-address">${portalIcon('pin')}${escapeHTML(enderecoDaUnidade(u))}</p>
-            <div class="detail-info-grid"><section class="detail-info"><span>${mode === "demo" ? "Espera de exemplo" : "Tempo de espera"}</span><strong>${escapeHTML(portalTempo(u))}</strong><small>${mode === "demo" ? "Não é uma previsão de atendimento." : "Confirme diretamente com a unidade."}</small></section><section class="detail-info"><span>Pessoas aguardando</span><strong class="info-unavailable">Não informado</strong><small>A integração com a unidade ainda não está ativa.</small></section></div>
+            <div class="detail-info-grid"><section class="detail-info"><span>Tempo de espera</span><strong>${escapeHTML(portalTempo(u))}</strong></section><section class="detail-info"><span>Pessoas aguardando</span><strong class="info-unavailable">Não informado</strong></section></div>
+            ${htmlTemposEspecialidade(u)}
             <div class="detail-contact">${portalPhoneMarkup(u)}</div>
             <div class="detail-actions">${route ? `<a class="button-primary" href="${escapeHTML(route)}" target="_blank" rel="noopener">${portalIcon('map')} Abrir rota</a>` : '<span class="data-note">Endereço para rota não informado.</span>'}<button class="button-secondary" onclick="mostrarMapa()">Ver todas no mapa</button></div>
         </div></article>

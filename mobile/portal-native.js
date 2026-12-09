@@ -141,7 +141,7 @@
         openedUnit = String(unit._id)
         const detail = byId('lista').querySelector('.unit-detail')
         if (offline) {
-            for (const el of detail.querySelectorAll('.detail-info-grid, .detail-staff, .data-note, .detail-example-label')) el.remove()
+            for (const el of detail.querySelectorAll('.detail-info-grid, .detail-specialty-waits, .detail-staff, .data-note, .detail-example-label')) el.remove()
             detail.prepend(retryNotice())
         }
     }

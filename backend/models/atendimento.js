@@ -14,6 +14,17 @@ const MedicoPlantaoSchema = new mongoose.Schema({
     _id: false
 })
 
+const EsperaEspecialidadeSchema = new mongoose.Schema({
+    especialidade: { type: String, required: true, trim: true, maxlength: 120 },
+    tempo_minutos: {
+        type: Number,
+        default: null,
+        min: 0,
+        max: 1440,
+        validate: { validator: value => value === null || Number.isInteger(value), message: 'Informe minutos inteiros entre 0 e 1440.' }
+    }
+}, { _id: false })
+
 const AtendimentoSchema = new mongoose.Schema({
     cidade: { type: String, default: 'guaruja', index: true, match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/ },
     telefone: { type: String, maxlength: 50 },
@@ -39,6 +50,12 @@ const AtendimentoSchema = new mongoose.Schema({
     medicosPlantao: {
         type: [MedicoPlantaoSchema],
         default: []
+    },
+
+    esperaPorEspecialidade: {
+        type: [EsperaEspecialidadeSchema],
+        default: [],
+        validate: { validator: value => value.length <= 20, message: 'Informe até 20 especialidades.' }
     },
 
     tempo_espera: String,

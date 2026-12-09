@@ -12,7 +12,8 @@ function unitView(row, city) {
     data.atende24h = data.atende24h !== false
     data.tipoUnidade = data.tipoUnidade || 'upa'
     data.dataMode = data.dataMode || (data.cidade === 'guaruja' ? 'demo' : 'unavailable')
-    if (data.dataMode === 'unavailable') Object.assign(data, { tempo_minutos: null, tempo_espera: null, status: 'desconhecido', medico: '', especialidade: '', medicosPlantao: [], data: null })
+    if (!Array.isArray(data.esperaPorEspecialidade)) data.esperaPorEspecialidade = []
+    if (data.dataMode === 'unavailable') Object.assign(data, { tempo_minutos: null, tempo_espera: null, esperaPorEspecialidade: [], status: 'desconhecido', medico: '', especialidade: '', medicosPlantao: [], data: null })
     return data
 }
 async function cityBySlug(slug) {
@@ -63,7 +64,7 @@ function unitFields(body, existing = {}) {
         data.lat = Number(lat); data.lng = Number(lng)
         if (lat === null || lat === '' || lng === null || lng === '' || !Number.isFinite(data.lat) || !Number.isFinite(data.lng) || Math.abs(data.lat) > 90 || Math.abs(data.lng) > 180) throw Object.assign(new Error('Informe latitude e longitude válidas juntas, ou deixe ambas em branco.'), { status: 400 })
     }
-    if (data.dataMode === 'unavailable') Object.assign(data, { tempo_minutos: null, tempo_espera: null, status: 'desconhecido', medico: '', especialidade: '', medicosPlantao: [], data: null })
+    if (data.dataMode === 'unavailable') Object.assign(data, { tempo_minutos: null, tempo_espera: null, esperaPorEspecialidade: [], status: 'desconhecido', medico: '', especialidade: '', medicosPlantao: [], data: null })
     return data
 }
 module.exports = { slugValid, slugOf, cityQuery, unitView, cityBySlug, cities, units, seedUnit, cityView, unitFields, httpsURL }
