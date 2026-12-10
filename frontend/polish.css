@@ -112,20 +112,27 @@ body:not([data-portal-view="admin"]) .topbar {
     font: 600 12px/1.3 var(--health-font);
     white-space: nowrap;
 }
+.classic-health-hero .city-wait-chip {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    padding: 0;
+    border: 2px solid #ffffffeb;
+    background: var(--wait-circle);
+}
+.city-wait-chip[data-band="normal"] { --wait-circle: #00c853; }
+.city-wait-chip[data-band="lotado"] { --wait-circle: #ffd600; }
+.city-wait-chip[data-band="critico"] { --wait-circle: #ff1744; }
 .classic-health-hero button.city-wait-chip,
 .classic-health-hero .city-wait-clear { min-height: 44px; cursor: pointer; }
 .classic-health-hero button.city-wait-chip:is([aria-pressed="true"], :hover) {
-    background: #092c64;
+    background: var(--wait-circle);
     border-color: #d9f2ff;
+    box-shadow: 0 0 0 3px #ffffff70;
 }
 .classic-health-hero .city-wait-clear { background: transparent; border-color: transparent; text-decoration: underline; }
-.city-wait-chip i { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; }
-.city-wait-chip[data-band="normal"] i { background: #67e6a1; }
-.city-wait-chip[data-band="lotado"] i { background: #ffdc64; }
-.city-wait-chip[data-band="critico"] i { background: #ff8d99; }
 @media (max-width: 420px) {
-    .classic-health-hero .city-wait-chip { font-size: 11px; padding-inline: 7px; gap: 5px; }
-    .city-wait-key { gap: 5px; }
+    .city-wait-key { gap: 8px; }
 }
 body:not([data-portal-view="admin"]) .unit-card {
     border-color: #dce5f0;

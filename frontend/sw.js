@@ -1,6 +1,6 @@
 // Somente a estrutura do aplicativo fica disponível offline. Fotos, anúncios e API não são salvos aqui.
-const CACHE_NAME = 'saude-guaruja-v26'
-const SHELL = ['/outfit.woff2', '/brand-wordmark.svg', '/index.html', '/manifest.json', '/favicon-32.png', '/app-icon-192-v3.png', '/brand-mark.svg', '/brand.css?v=1', '/experience.css?v=1', '/modern.css?v=5', '/entry.css?v=2', '/polish.css?v=3', '/conecta.js?v=2', '/pwa.js?v=1', '/public-ui.js?v=2']
+const CACHE_NAME = 'saude-guaruja-v27'
+const SHELL = ['/outfit.woff2', '/brand-wordmark.svg', '/index.html', '/manifest.json', '/favicon-32.png', '/app-icon-192-v3.png', '/brand-mark.svg', '/brand.css?v=1', '/experience.css?v=1', '/modern.css?v=5', '/entry.css?v=2', '/polish.css?v=4', '/conecta.js?v=2', '/pwa.js?v=1', '/public-ui.js?v=3']
 
 self.addEventListener('install', event => {
     event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()))

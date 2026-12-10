@@ -342,6 +342,18 @@ function portalEspecialidades(u) {
 }
 
 function portalTemposEspecialidade(u) {
+    if (portalWaitPreview()) {
+        const specialties = portalEspecialidades(u)
+        if (!specialties.some(item => item.id === 'clinical')) {
+            specialties.unshift({ id: 'clinical', label: 'Clínico geral' })
+        }
+        const examples = [18, 35, 55, 82, 105]
+        const offset = Array.from(String(u._id || u.upa || '')).reduce((sum, char) => sum + char.charCodeAt(0), 0)
+        return specialties.map((item, index) => ({
+            ...item,
+            minutes: item.id === 'clinical' && /enseada/i.test(u.upa || '') ? 45 : examples[(offset + index) % examples.length]
+        }))
+    }
     const times = new Map()
     for (const wait of Array.isArray(u?.esperaPorEspecialidade) ? u.esperaPorEspecialidade : []) {
         const specialty = portalEspecialidade(wait?.especialidade)
@@ -404,16 +416,20 @@ function portalHomeHero(selected) {
     ]
     const hasWait = ranges.some(([band]) => unidades.some(u => portalUnitHasWaitBand(u, band)))
     return `<section class="classic-health-hero" aria-labelledby="unidadesTitulo">
-        <p class="classic-hero-eyebrow">Urgência e emergência · 24 horas</p>
+        <p class="classic-hero-eyebrow">${portalWaitPreview() ? 'Simulação · tempos fictícios' : 'Urgência e emergência · 24 horas'}</p>
         <h1 id="unidadesTitulo" tabindex="-1">Saúde de ${escapeHTML(portalCityName())}</h1>
         <p class="classic-hero-copy">${hasWait ? 'Compare os tempos de espera por especialidade.' : 'Consulte as unidades e veja as faixas de espera.'}</p>
         <div class="city-wait-key" role="group" aria-label="${hasWait ? 'Filtrar unidades com especialidade nesta faixa de espera' : 'Legenda das faixas de espera'}">
             ${ranges.map(([band, label]) => hasWait
-                ? `<button type="button" class="city-wait-chip" data-band="${band}" aria-pressed="${band === selected}" onclick="filtrarAtendimentos('${band}')"><i aria-hidden="true"></i>${label}</button>`
-                : `<span class="city-wait-chip" data-band="${band}"><i aria-hidden="true"></i>${label}</span>`).join('')}
+                ? `<button type="button" class="city-wait-chip" data-band="${band}" aria-label="${label}" title="${label}" aria-pressed="${band === selected}" onclick="filtrarAtendimentos('${band}')"></button>`
+                : `<span class="city-wait-chip" data-band="${band}" role="img" aria-label="${label}" title="${label}"></span>`).join('')}
             ${selected === 'todos' ? '' : '<button type="button" class="city-wait-clear" onclick="filtrarAtendimentos(\'todos\')">Limpar filtro</button>'}
         </div>
     </section>`
+}
+
+function portalWaitPreview() {
+    return new URLSearchParams(window.location.search).get('demonstracao') === '1'
 }
 
 function carregarLista() {
@@ -435,7 +451,7 @@ function carregarLista() {
                         return `<article id="card-upa-${escapeHTML(u._id)}" class="unit-card">
                             <div class="unit-card-media">${portalPhoto(u,i === 0)}</div>
                             <div class="unit-card-content">
-                            <div class="unit-card-meta"><p class="unit-card-kicker">Atendimento 24h</p>${mode === 'demo' ? '<span class="unit-demo-label">Demonstração</span>' : ''}</div>
+                            <div class="unit-card-meta"><p class="unit-card-kicker">Atendimento 24h</p>${portalWaitPreview() ? '<span class="unit-demo-label">Tempos simulados</span>' : mode === 'demo' ? '<span class="unit-demo-label">Demonstração</span>' : ''}</div>
                             <h2 class="unit-card-title">${escapeHTML(nomeCurtoUPA(u))}</h2>
                             <div class="unit-card-metrics"><p class="unit-card-wait-heading">Espera por especialidade</p>${portalEspecialidadesMarkup(u)}</div>
                             <button type="button" class="unit-card-action" aria-label="Ver detalhes de ${escapeHTML(nomeCurtoUPA(u))}" onclick="verDetalhesPorId('${escapeHTML(u._id)}')"><span>Ver detalhes</span><span class="unit-card-action-icon" aria-hidden="true">${portalIcon('arrow')}</span></button>
@@ -466,7 +482,7 @@ function verDetalhes(u) {
     document.getElementById('lista').innerHTML = `<div class="page-shell unit-detail">
         <div class="detail-topline detail-toolbar"><button class="detail-back" aria-label="Voltar para unidades" onclick="portalBackToUnits()">${portalIcon('back')}</button><span class="detail-context-title">${escapeHTML(nomeCurtoUPA(u))}</span><button type="button" class="detail-favorite" aria-label="${portalFavorites.has(String(u._id)) ? 'Remover dos favoritos' : 'Favoritar unidade'}" aria-pressed="${portalFavorites.has(String(u._id))}" onclick="portalToggleFavorite('${escapeHTML(u._id)}',this)">${portalIcon('heart')}</button></div>
         <article class="detail-grid"><div class="detail-media">${portalPhoto(u,false,true)}</div><div class="detail-body">
-            <p class="detail-example-label">${mode === 'demo' ? '<span class="unit-demo-label">Demonstração</span>' : 'Atendimento 24h'}</p><h1 class="detail-title">${escapeHTML(nomeCurtoUPA(u))}</h1><p class="detail-address">${portalIcon('pin')}${escapeHTML(enderecoDaUnidade(u))}</p>
+            <p class="detail-example-label">${portalWaitPreview() ? '<span class="unit-demo-label">Tempos simulados</span>' : mode === 'demo' ? '<span class="unit-demo-label">Demonstração</span>' : 'Atendimento 24h'}</p><h1 class="detail-title">${escapeHTML(nomeCurtoUPA(u))}</h1><p class="detail-address">${portalIcon('pin')}${escapeHTML(enderecoDaUnidade(u))}</p>
             ${htmlTemposEspecialidade(u)}
             <div class="detail-contact">${portalPhoneMarkup(u)}</div>
             <div class="detail-actions">${route ? `<a class="button-primary" href="${escapeHTML(route)}" target="_blank" rel="noopener">${portalIcon('map')} Abrir rota</a>` : '<span class="data-note">Endereço para rota não informado.</span>'}<button class="button-secondary" onclick="mostrarMapa()">Ver todas no mapa</button></div>

@@ -1448,7 +1448,7 @@
     </style>
     <link rel="stylesheet" href="/brand.css?v=1">
     <link rel="stylesheet" href="/experience.css?v=1">
-    <script src="/public-ui.js?v=2" defer></script>
+    <script src="/public-ui.js?v=3" defer></script>
     <script src="/conecta.js?v=2" defer></script>
     <link rel="stylesheet" href="/comercial.css">
     <link rel="stylesheet" href="/modern.css?v=5">
@@ -1459,7 +1459,7 @@
     <script src="/admin-hub.js" defer></script>
     <link rel="stylesheet" href="/admin-help.css">
     <script src="/admin-help.js" defer></script>
-    <link rel="stylesheet" href="/polish.css?v=3">
+    <link rel="stylesheet" href="/polish.css?v=4">
     <script src="/pwa.js?v=1" defer></script>
 </head>
 
@@ -1529,6 +1529,13 @@
         <label class="label-form-atendimento" for="upa">UPA/PAN</label>
         <select id="upa" onchange="carregarFormularioUnidadeSelecionada()"></select>
 
+        <fieldset class="specialty-wait-editor">
+            <legend>Tempo de espera por especialidade</legend>
+            <p>Informe a espera atual em minutos para cada especialidade. Deixe em branco quando não houver informação.</p>
+            <div id="temposEspecialidadesContainer"></div>
+            <button type="button" onclick="adicionarTempoEspecialidade()">Adicionar especialidade</button>
+        </fieldset>
+
         <label class="label-form-atendimento" for="tempo">Tempo de espera geral (minutos)</label>
         <input id="tempo" type="number" min="0" max="1440" step="1" inputmode="numeric" placeholder="Não informado">
         <p>Status calculado: <span id="statusPreview">-</span></p>
@@ -1539,13 +1546,6 @@
             style="background:#e8f5e9 !important; color:#16a34a !important; margin-bottom:16px;">
             Adicionar médico
         </button>
-
-        <fieldset class="specialty-wait-editor">
-            <legend>Tempo de espera por especialidade</legend>
-            <p>Deixe os minutos em branco quando não houver informação.</p>
-            <div id="temposEspecialidadesContainer"></div>
-            <button type="button" onclick="adicionarTempoEspecialidade()">Adicionar especialidade</button>
-        </fieldset>
 
         <label class="label-form-atendimento" for="fotoUrl">URL da imagem da unidade</label>
         <input id="fotoUrl">
