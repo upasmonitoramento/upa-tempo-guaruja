@@ -341,8 +341,8 @@ function portalEspecialidades(u) {
     return [...found.values()]
 }
 
-function portalTemposEspecialidade(u) {
-    if (portalWaitPreview()) {
+function portalTemposEspecialidade(u, simulate = false) {
+    if (simulate && portalWaitPreview()) {
         const specialties = portalEspecialidades(u)
         if (!specialties.some(item => item.id === 'clinical')) {
             specialties.unshift({ id: 'clinical', label: 'Clínico geral' })
@@ -364,11 +364,11 @@ function portalTemposEspecialidade(u) {
 }
 
 function portalUnitHasWaitBand(u, band) {
-    return portalTemposEspecialidade(u).some(item => item.minutes !== null && statusPorTempoMinutos(item.minutes) === band)
+    return portalTemposEspecialidade(u, true).some(item => item.minutes !== null && statusPorTempoMinutos(item.minutes) === band)
 }
 
 function portalEspecialidadesMarkup(u) {
-    const waits = portalTemposEspecialidade(u)
+    const waits = portalTemposEspecialidade(u, true)
     if (!waits.length) return '<p class="wait-specialty-empty">Especialidades ainda não informadas.</p>'
     return `<ul class="wait-specialty-list">
         ${waits.map(({ label, minutes }) => {
