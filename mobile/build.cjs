@@ -98,7 +98,6 @@ replace(/    <meta name="apple-mobile-web-app[^\n]*\n/g, '')
 replace('    <script src="/pwa.js?v=1" defer></script>',
     '    <link rel="stylesheet" href="/portal.css">\n' +
     '    <link rel="stylesheet" href="/modern.css?v=4">\n' +
-    '    <link rel="stylesheet" href="/entry.css?v=1">\n' +
     '    <script src="/config.js"></script>\n' +
     '    <script src="/portal-native.js" defer></script>')
 replace('const API = window.location.origin',

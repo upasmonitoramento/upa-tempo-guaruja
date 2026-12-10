@@ -66,12 +66,51 @@ async function conectaEntrarCidade(id) {
     if (conectaCidade === id) conectaCarregarAviso()
 }
 
+function conectaCriarSplash() {
+    const splash = document.createElement('div')
+    splash.id = 'conectaSplash'
+    splash.setAttribute('aria-hidden', 'true')
+    splash.innerHTML = `<div class="splash-brand">
+        <svg class="splash-symbol" viewBox="115 80 282 350" aria-hidden="true">
+            <defs>
+                <path id="splash-pin-shape" pathLength="1" d="M256 86c-75 0-135 60-135 135 0 87 103 181 124 199a17 17 0 0 0 22 0c21-18 124-112 124-199 0-75-60-135-135-135Z"/>
+                <linearGradient id="splash-pin-glass" x2="74%" y2="100%">
+                    <stop stop-color="#fff"/>
+                    <stop offset=".6" stop-color="#e2f2ff"/>
+                    <stop offset="1" stop-color="#9fc8ff"/>
+                </linearGradient>
+                <linearGradient id="splash-pin-depth" x2="40%" y2="100%">
+                    <stop stop-color="#244a87"/>
+                    <stop offset="1" stop-color="#0d2e66"/>
+                </linearGradient>
+            </defs>
+            <g class="splash-pin-fill">
+                <use href="#splash-pin-shape" fill="url(#splash-pin-glass)"/>
+                <circle cx="256" cy="220" r="91" fill="url(#splash-pin-depth)"/>
+            </g>
+            <use class="splash-pin-outline" href="#splash-pin-shape" fill="none" stroke="#b6e7ff" stroke-width="5"/>
+            <path class="splash-pulse" pathLength="1" d="M180 226h40l19-39 27 79 19-40h47" fill="none" stroke="#51ecc3" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="splash-name"></span>
+    </div>`
+    const name = splash.querySelector('.splash-name')
+    for (const [index, letter] of Array.from('Conecta Saúde').entries()) {
+        const glyph = document.createElement('span')
+        glyph.className = 'splash-glyph'
+        glyph.style.setProperty('--glyph', index)
+        glyph.textContent = letter === ' ' ? '\u00a0' : letter
+        name.append(glyph)
+    }
+    return splash
+}
+
 function conectaStart() {
     if (conectaStarted) return
     conectaStarted = true
     const city = document.createElement('main')
     city.id = 'conectaCities'
-    city.inert = true
+    const splash = portalReducedMotion.matches ? null : conectaCriarSplash()
+    city.inert = Boolean(splash)
     city.innerHTML = `<header class="city-brand"><img src="/app-icon-192-v3.png?v=4" width="40" height="40" alt=""><strong>Conecta Saúde</strong></header><section class="city-content"><p class="city-eyebrow">PERTO DE VOCÊ</p><h1 id="conectaCitiesTitle" tabindex="-1">Qual cidade você<br>quer consultar?</h1><p>Escolha para ver as unidades e os serviços disponíveis.</p><div class="city-grid"><button class="city-tile" data-city="guaruja" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 21V7h7V3h11v18M1 21h22M6 11h1m-1 4h1m7-8h3m-3 4h3m-3 4h3M11 21v-4h3v4"/></svg><strong>Guarujá</strong><span>São Paulo</span></button></div><p class="city-footnote">Novas cidades aparecerão aqui quando estiverem disponíveis.</p></section>`
     document.body.append(city)
     city.querySelector('.city-grid').onclick = event => {
@@ -92,18 +131,23 @@ function conectaStart() {
     brandGroup.className = 'conecta-brand-header'
     brand.before(brandGroup)
     brandGroup.append(brand,switcher)
-    const splash = document.createElement('div')
-    splash.id = 'conectaSplash'
-    splash.setAttribute('aria-label','Conecta Saúde')
-    splash.innerHTML = '<div class="splash-brand"><img src="/brand-wordmark.svg" alt="" width="76" height="76"><span>Conecta Saúde</span></div>'
-    document.body.append(splash)
+    if (splash) document.body.append(splash)
     conectaSelecionarCidade()
     setInterval(() => {
         if (!document.hidden && conectaCidade && document.body.dataset.portalView !== 'cities') conectaCarregarAviso()
     }, 60000)
-    const finish = () => { splash.remove(); city.inert = false; document.getElementById('conectaCitiesTitle').focus({ preventScroll:true }) }
-    setTimeout(finish, portalReducedMotion.matches ? 0 : 1900)
-
+    if (splash) {
+        const fallback = setTimeout(finish, 3400)
+        function finish() {
+            clearTimeout(fallback)
+            splash.remove()
+            city.inert = false
+            document.getElementById('conectaCitiesTitle').focus({ preventScroll:true })
+        }
+        splash.addEventListener('animationend', event => {
+            if (event.target === splash && event.animationName === 'splash-exit') finish()
+        })
+    }
 }
 
 async function conectaCarregarAviso() {

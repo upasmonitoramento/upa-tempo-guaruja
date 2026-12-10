@@ -48,31 +48,6 @@
     outline: 3px solid #1554b5;
     outline-offset: 4px;
 }
-#conectaSplash {
-    overflow: hidden;
-    isolation: isolate;
-    background: linear-gradient(135deg, #124da8 0%, #1554b5 60%, #1559b6 100%);
-}
-#conectaSplash::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-    width: min(560px, 115vw);
-    aspect-ratio: 1;
-    right: -35%;
-    top: 12%;
-    border-radius: 50%;
-    background: radial-gradient(circle, #18d0a51c, #2e83e515 45%, transparent 72%);
-    animation: conecta-splash-light 1.5s ease-out 1 both;
-}
-/* Preserve the final approved brand geometry; reveal with compositor-only properties. */
-#conectaSplash .splash-brand span {
-    max-width: 280px;
-    padding-left: 10px;
-    opacity: 1;
-    animation: conecta-name-enter .6s cubic-bezier(.16,1,.3,1) .35s both;
-}
 body:not([data-portal-view="admin"]) .topbar,
 body:not([data-portal-view="admin"]) .portal-bottom-nav {
     background: #ffffff;
@@ -104,20 +79,9 @@ body:not([data-portal-view="admin"]) .unit-card {
     from { opacity: 0; transform: translate3d(-20px, 28px, 0); }
     to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-@keyframes conecta-splash-light {
-    from { opacity: 0; transform: translate3d(25px, 20px, 0) scale(.94); }
-    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-@keyframes conecta-name-enter {
-    from { opacity: 0; transform: translate3d(10px, 0, 0); }
-    to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
 @media (prefers-reduced-motion: reduce) {
-    #conectaCities::before, #conectaCities::after,
-    #conectaSplash::before, #conectaSplash .splash-brand,
-    #conectaSplash .splash-brand span { animation: none !important; }
+    #conectaCities::before, #conectaCities::after { animation: none !important; }
     #conectaCities .city-tile { transition: none !important; transform: none; }
-    #conectaSplash { display: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
     body:not([data-portal-view="admin"]) .topbar,
@@ -129,7 +93,7 @@ body:not([data-portal-view="admin"]) .unit-card {
 }
 @media (forced-colors: active) {
     #conectaCities { background: Canvas; color: CanvasText; }
-    #conectaCities::before, #conectaCities::after, #conectaSplash::before { display: none; }
+    #conectaCities::before, #conectaCities::after { display: none; }
     #conectaCities .city-brand, #conectaCities .city-eyebrow,
     #conectaCities .city-tile, #conectaCities .city-tile svg { color: ButtonText; }
     #conectaCities .city-tile { background: ButtonFace; border-color: ButtonText; box-shadow: none; }

@@ -1,11 +1,107 @@
-#conectaSplash{position:fixed;inset:0;z-index:2147483647;background:#1554b5;display:grid;place-items:center;color:#fff;animation:splash-exit .3s ease 1.55s both;font-family:var(--health-font)}
 @font-face{font-family:ConectaOutfit;src:url('/outfit.woff2') format('woff2');font-weight:100 900;font-display:swap}
-.splash-brand{display:flex;align-items:center;justify-content:center;gap:0;width:min(350px,calc(100vw - 32px));animation:symbol-enter .5s cubic-bezier(.16,1,.3,1) both}
-.splash-brand img{width:62px;height:77px;object-fit:contain;flex:0 0 62px}
-.splash-brand span{font:650 clamp(30px,9.75vw,38px)/1 ConectaOutfit,var(--health-font);letter-spacing:-1.25px;white-space:nowrap;max-width:0;opacity:0;overflow:hidden;animation:name-reveal .65s cubic-bezier(.16,1,.3,1) .45s both}
-@keyframes symbol-enter{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
-@keyframes name-reveal{to{max-width:280px;opacity:1;padding-left:10px}}
-@keyframes splash-exit{to{opacity:0;visibility:hidden}}
+#conectaSplash {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    display: grid;
+    place-items: center;
+    isolation: isolate;
+    overflow: hidden;
+    color: #f1f8ff;
+    background:
+        radial-gradient(ellipse at 82% 91%, #123a8b 0%, transparent 65%),
+        linear-gradient(151deg, #061838 4%, #0b2e71 42%, #104ba5 73%, #0a255c 100%);
+    /* Leave the full wordmark in view briefly after the last reflection. */
+    animation: splash-exit 320ms cubic-bezier(.45,0,.25,1) 2760ms both;
+}
+#conectaSplash::before,
+#conectaSplash::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+}
+#conectaSplash::before {
+    inset: -18%;
+    background:
+        radial-gradient(ellipse at 78% 24%, #71c9ff75 0%, #3889ed60 16%, transparent 52%),
+        radial-gradient(ellipse at 15% 76%, #109ac986 0%, #1264c35e 20%, transparent 48%);
+    animation: splash-ambient 2600ms cubic-bezier(.2,.55,.35,1) both;
+}
+#conectaSplash::after {
+    width: max(122vw, 760px);
+    height: 43%;
+    left: -20%;
+    top: 50%;
+    border-radius: 48% 62% 35% 68% / 65% 76% 38% 64%;
+    background: linear-gradient(174deg, #a2e5ff55, #449aff26 22%, #163c8633 55%, #061e5540);
+    box-shadow: inset 0 1px 10px #c2edff6b, 0 -18px 76px #409df134;
+    filter: blur(4px);
+    animation: splash-glass-plane 2600ms cubic-bezier(.2,.55,.35,1) both;
+}
+.splash-brand {
+    --splash-pin-width: 1.54em;
+    position: relative;
+    margin-inline: 12px;
+    padding-inline-start: calc(var(--splash-pin-width) + .30em);
+    font: 650 clamp(20px, 9.25vw, 56px)/1.14 ConectaOutfit, system-ui, sans-serif;
+    letter-spacing: -.045em;
+}
+.splash-symbol {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: var(--splash-pin-width);
+    height: auto;
+    overflow: visible;
+    transform: translateY(-50%);
+    filter: drop-shadow(0 5px 14px #0212358c);
+    animation: splash-pin 820ms cubic-bezier(.2,.7,.26,1) both;
+}
+.splash-pin-fill { animation: splash-pin-fill 600ms ease-out 100ms both; }
+.splash-pin-outline {
+    stroke-dasharray: 1;
+    animation: splash-line 580ms ease-out 100ms both;
+}
+.splash-pulse {
+    stroke-dasharray: 1;
+    animation: splash-line 440ms cubic-bezier(.35,.05,.25,1) 240ms both;
+}
+.splash-name { display: block; white-space: nowrap; text-shadow: 0 3px 17px #071c4a80; }
+.splash-glyph {
+    display: inline-block;
+    animation:
+        splash-glyph-in 440ms cubic-bezier(.17,.8,.25,1) calc(490ms + 34ms * var(--glyph)) both,
+        splash-glyph-light 560ms ease-in-out calc(1160ms + 49ms * var(--glyph));
+}
+@keyframes splash-ambient {
+    from { opacity: .48; transform: translate3d(-6%,6%,0) scale(1.05); }
+    to { opacity: 1; transform: translate3d(5%,-5%,0) scale(1.13); }
+}
+@keyframes splash-glass-plane {
+    from { opacity: .42; transform: translate3d(-4%,14%,0) rotate(-19deg); }
+    to { opacity: .91; transform: translate3d(6%,-9%,0) rotate(-24deg); }
+}
+@keyframes splash-pin {
+    0% { left: 50%; opacity: 0; transform: translate(-50%,-50%) scale(.74); }
+    29% { left: 50%; opacity: 1; transform: translate(-50%,-50%) scale(1.07); }
+    100% { left: 0; opacity: 1; transform: translate(0,-50%) scale(1); }
+}
+@keyframes splash-pin-fill { from { opacity: .10; } to { opacity: 1; } }
+@keyframes splash-line {
+    from { opacity: 0; stroke-dashoffset: 1; }
+    16% { opacity: 1; }
+    to { opacity: 1; stroke-dashoffset: 0; }
+}
+@keyframes splash-glyph-in {
+    from { opacity: 0; transform: translate3d(-.07em,.27em,0); }
+    to { opacity: 1; transform: translate3d(0,0,0); }
+}
+@keyframes splash-glyph-light {
+    0%, 100% { color: #f1f8ff; text-shadow: 0 3px 17px #071c4a80; }
+    42% { color: #fff; text-shadow: 0 0 .15em #e8faff, 0 0 .46em #7ed7ffc2; }
+}
+@keyframes splash-exit { to { opacity: 0; visibility: hidden; } }
 body[data-portal-view=cities]{padding:0!important;background:#f7f9fc}
 body[data-portal-view=cities] > :not(#conectaCities):not(#conectaSplash):not(script){display:none!important}
 #conectaCities[hidden]{display:none!important}
@@ -36,4 +132,5 @@ body[data-portal-view=cities] > :not(#conectaCities):not(#conectaSplash):not(scr
 .conecta-notice-editor{width:min(600px,calc(100% - 24px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--health-line);border-radius:16px;padding:24px;color:var(--health-ink);font:14px/1.5 var(--health-font)}
 .conecta-notice-editor::backdrop{background:#172b4670}.conecta-notice-editor header{display:flex;justify-content:space-between;align-items:center;gap:12px}.conecta-notice-editor h2{margin:0;font-size:22px}.conecta-notice-editor form{display:grid;gap:14px}.conecta-notice-editor label{display:grid;gap:5px}.conecta-notice-editor :is(input:not([type=checkbox]),textarea,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:10px;border:1px solid #d4deeb;border-radius:8px;font:16px var(--health-font);background:#fff;color:var(--health-ink)}.conecta-notice-editor .notice-check{display:flex;align-items:center;min-height:44px;gap:8px}.notice-dates{display:grid;grid-template-columns:1fr 1fr;gap:12px}.conecta-notice-editor button[type=submit],.conecta-notice-editor [data-disable]{min-height:44px;border:0;border-radius:8px;font:600 14px var(--health-font);padding:10px;background:#1554b5;color:white;cursor:pointer}.conecta-notice-editor [data-disable]{background:#eef2f8;color:#172b46}.conecta-notice-editor [role=status]{margin:0;min-height:1em}.conecta-notice-editor button:disabled{opacity:.5;cursor:wait}.conecta-notice-editor small{color:var(--health-muted)}
 @media(max-width:760px){#conectaNotice{top:calc(70px + env(safe-area-inset-top))}.city-grid{gap:12px}.city-tile{min-height:145px;padding:20px 12px}.city-content{margin-top:60px}.conecta-notice-editor{padding:18px}.notice-dates{grid-template-columns:1fr}#citySwitch{font-size:10px}}
-@media(prefers-reduced-motion:reduce){#conectaSplash{display:none}.splash-brand,.splash-brand span{animation:none}.city-tile{transition:none}}
+@media(prefers-reduced-motion:reduce){#conectaSplash{display:none}.city-tile{transition:none}}
+@media(prefers-reduced-transparency:reduce){#conectaSplash::after{display:none}}
