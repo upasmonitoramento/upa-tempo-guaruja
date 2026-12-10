@@ -95,9 +95,9 @@ replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n' +
 replace(/    <link rel="manifest"[^\n]*\n/, '')
 replace(/    <link rel="apple-touch-icon"[^\n]*\n/, '')
 replace(/    <meta name="apple-mobile-web-app[^\n]*\n/g, '')
+replace(/    <link rel="stylesheet" href="\/modern\.css\?v=\d+">/,
+    '    <link rel="stylesheet" href="/portal.css">\n$&')
 replace('    <script src="/pwa.js?v=1" defer></script>',
-    '    <link rel="stylesheet" href="/portal.css">\n' +
-    '    <link rel="stylesheet" href="/modern.css?v=4">\n' +
     '    <script src="/config.js"></script>\n' +
     '    <script src="/portal-native.js" defer></script>')
 replace('const API = window.location.origin',
@@ -126,7 +126,7 @@ replace(/    <div id="login"[\s\S]*?(?=    <div id="perfil")/, `    <div id="log
 `)
 replace(/        async function fazerLogin\(\) \{[\s\S]*?(?=        function atualizarInterfaceUsuario\(\))/, '')
 replace(/        document.getElementById\("cpfCadastro"\)[\s\S]*?(?=        document.getElementById\("fotoPerfil"\))/, '')
-replace(/        async function registrar\(\) \{[\s\S]*?(?=        function mostrarLista\(\))/, '')
+replace(/        async function registrar\(\) \{[\s\S]*?(?=        function mostrarLista\()/, '')
 replace('            cadastroBox.style.display = "none"\n\n            if (document.getElementById("redefinirBox")) {\n                redefinirBox.style.display = "none"\n            }',
     '            document.getElementById("nativeLoginStatus").textContent = ""\n            portalScrollTop()')
 replace(/                <div class="footer-links">[\s\S]*?                <\/div>/, `                <div class="footer-links">

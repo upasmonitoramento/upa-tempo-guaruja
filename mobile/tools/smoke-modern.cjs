@@ -18,9 +18,10 @@ const fixture = photoAssets.slice(0, 2).map((asset, index) => ({
     foto: asset.originalURL, lat: -23.98 - index * 0.01, lng: -46.25,
     tempo_minutos: 20 + index * 20, tempo_espera: `${20 + index * 20} min`,
     esperaPorEspecialidade: index ? [] : [
-        { especialidade: 'Clínico Geral', tempo_minutos: 15 },
+        { especialidade: 'Clínico Geral', tempo_minutos: 45 },
         { especialidade: 'Pediatria', tempo_minutos: 0 },
-        { especialidade: 'Odontologia', tempo_minutos: null }
+        { especialidade: 'Odontologia', tempo_minutos: null },
+        { especialidade: 'Ortopedia', tempo_minutos: 70 }
     ],
     medicosPlantao: index ? [{ nome: 'Dra. Exemplo', especialidade: 'Clínico Geral' }] : [
         { nome: 'Dra. Exemplo', especialidade: 'Clínico Geral' },
@@ -121,19 +122,28 @@ async function check(browser, kind, origin, width, height) {
         await view(page, 'home')
         await noOverflow(page, `${kind}/${width}/home`)
         const firstCard = page.locator('.unit-card').first()
-        assert.deepEqual(await firstCard.locator('.specialty-item').allTextContents(), ['Clínico geral', 'Pediatria', 'Odontologia'])
-        assert.ok((await firstCard.innerText()).includes('Tempo de espera'))
-        assert.ok((await firstCard.innerText()).includes('Cadastro de exemplo'))
-        assert.ok(!(await firstCard.innerText()).includes('Dra. Exemplo'), 'Professional names belong in details')
-        assert.ok(!(await firstCard.innerText()).includes('Equipe cadastrada'))
-        for (const [key, color] of [['clinical', 'rgb(22, 131, 79)'], ['pediatrics', 'rgb(209, 61, 80)'], ['dentistry', 'rgb(21, 84, 181)']]) {
-            assert.equal(await firstCard.locator('.specialty-' + key).evaluate(el => getComputedStyle(el).backgroundColor), color)
+        const specialties = firstCard.locator('.specialty-item')
+        assert.deepEqual(await specialties.locator('.wait-specialty-name').allTextContents(), ['Clínico geral', 'Pediatria', 'Odontologia', 'Ortopedia'])
+        assert.deepEqual(await specialties.locator('.wait-specialty-value').allTextContents(), ['45 min', '0 min', 'Não informado', '1h 10min'])
+        const cardText = await firstCard.innerText()
+        assert.ok(cardText.includes('Espera por especialidade'))
+        assert.ok(cardText.includes('Demonstração'))
+        assert.ok(!cardText.includes('Cadastro de exemplo'))
+        assert.ok(!cardText.includes('20 min'), 'The general wait must stay out of the card')
+        assert.ok(!cardText.includes('Dra. Exemplo'), 'Professional names belong in details')
+        assert.equal(await firstCard.locator('.unit-card-status').count(), 0, 'The photo must stay free of the general wait band')
+        assert.equal(await specialties.nth(2).locator('.specialty-dot').count(), 0, 'Unavailable times have no colored indicators')
+        for (const [index, key, color] of [[0, 'lotado', 'rgb(225, 172, 22)'], [1, 'normal', 'rgb(22, 131, 79)'], [3, 'critico', 'rgb(210, 53, 64)']]) {
+            assert.equal(await specialties.nth(index).locator('.specialty-wait-' + key).evaluate(el => getComputedStyle(el).backgroundColor), color)
         }
         const edgeCases = await page.evaluate(() => ({
             unavailable: portalEspecialidades({ dataMode: 'unavailable', medicosPlantao: [{ nome: 'Old', especialidade: 'Pediatria' }] }),
             legacy: portalEspecialidades({ especialidade: 'Clínico Geral, Pediatra; Dentista / CLINICO GERAL' }).map(s => s.label),
             unnamed: portalEspecialidades({ medicosPlantao: [{ especialidade: 'Odontologia' }] }).map(s => s.label),
             legacyWait: portalTemposEspecialidade({ tempo_minutos: 45, especialidade: 'Clínico Geral' }).map(s => s.minutes),
+            legacyBand: portalUnitHasWaitBand({ tempo_minutos: 45, especialidade: 'Clínico Geral' }, 'lotado'),
+            knownBand: portalUnitHasWaitBand({ esperaPorEspecialidade: [{ especialidade: 'Dentista', tempo_minutos: 0 }] }, 'normal'),
+            unknownBand: portalUnitHasWaitBand({ esperaPorEspecialidade: [{ especialidade: 'Dentista', tempo_minutos: null }] }, 'normal'),
             waitOnly: portalTemposEspecialidade({ esperaPorEspecialidade: [{ especialidade: 'Dentista', tempo_minutos: 12 }] }).map(s => [s.label, s.minutes]),
             unsafe: portalEspecialidadesMarkup({ medicosPlantao: [{ especialidade: '<img src=x onerror=alert(1)>' }] })
         }))
@@ -141,6 +151,9 @@ async function check(browser, kind, origin, width, height) {
         assert.deepEqual(edgeCases.legacy, ['Clínico geral', 'Pediatria', 'Odontologia'])
         assert.deepEqual(edgeCases.unnamed, ['Odontologia'])
         assert.deepEqual(edgeCases.legacyWait, [null], 'General wait must not be presented as a specialty wait')
+        assert.equal(edgeCases.legacyBand, false, 'The directory filter uses specialty waits only')
+        assert.equal(edgeCases.knownBand, true)
+        assert.equal(edgeCases.unknownBand, false)
         assert.deepEqual(edgeCases.waitOnly, [['Odontologia', 12]])
         assert.ok(edgeCases.unsafe.includes('&lt;img') && !edgeCases.unsafe.includes('<img'))
         if (width === 390 || width === 1440) await firstCard.screenshot({ path: path.join(screenshotRoot, `${kind}-${width}-specialties.png`) })
@@ -153,17 +166,22 @@ async function check(browser, kind, origin, width, height) {
         }
         await capture(page, kind, width, 'home')
         await navigate(page, 'favorites')
+        await page.getByRole('heading', { name: 'Favoritas', exact: true }).waitFor()
+        assert.equal(await page.locator('.classic-health-hero').count(), 0, 'Favorites must not reuse the home banner or waiting filters')
+        assert.equal(await page.locator('#lista .ads-slot.vazio:visible').count(), 0, 'Empty ad slots should not clutter Favorites')
+        await page.getByRole('button', { name: 'Explorar unidades' }).waitFor()
         assert.equal(await page.locator('.unit-card:visible').count(), 0, 'Fresh browser should have no favorites')
+        await capture(page, kind, width, 'favorites-empty')
         await navigate(page, 'home')
         await page.locator('.unit-card').first().getByRole('button', { name: /Ver detalhes/ }).click()
         await view(page, 'detail')
         assert.equal(await page.locator('#portalBottomNav [aria-current="page"]').getAttribute('data-destination'), 'home', 'Detail should retain its home navigation destination')
         await page.locator('.detail-topline').waitFor()
         await page.locator('.staff-item').getByText('Dra. Exemplo', { exact: true }).waitFor()
-        assert.equal(await page.locator('.detail-info-grid small').count(), 0, 'Remove the two metric descriptions')
-        assert.deepEqual(await page.locator('.detail-wait-specialty').allTextContents(), ['Clínico geral', 'Pediatria', 'Odontologia'])
-        assert.deepEqual(await page.locator('.detail-wait-list strong').allTextContents(), ['15 min', '0 min', 'Não informado'])
-        assert.equal(await page.locator('.detail-example-label').innerText(), 'DADOS DE DEMONSTRAÇÃO')
+        assert.equal(await page.locator('.detail-info-grid').count(), 0, 'Details must show specialty waits without the general metric')
+        assert.deepEqual(await page.locator('.detail-specialty-waits .wait-specialty-name').allTextContents(), ['Clínico geral', 'Pediatria', 'Odontologia', 'Ortopedia'])
+        assert.deepEqual(await page.locator('.detail-specialty-waits .wait-specialty-value').allTextContents(), ['45 min', '0 min', 'Não informado', '1h 10min'])
+        assert.equal(await page.locator('.detail-example-label').innerText(), 'Demonstração')
         if (width === 390 || width === 1440) await page.locator('.detail-body').screenshot({ path: path.join(screenshotRoot, `${kind}-${width}-specialty-waits.png`) })
         if (mobile) {
             assert.equal(await page.locator('#portalBottomNav').isVisible(), false)
@@ -181,7 +199,10 @@ async function check(browser, kind, origin, width, height) {
         await page.getByRole('button', { name: 'Voltar para unidades', exact: true }).click()
         await view(page, 'home')
         await navigate(page, 'favorites')
+        await page.getByText('1 unidade salva', { exact: true }).waitFor()
         assert.equal(await page.locator('.unit-card:visible').count(), 1)
+        await noOverflow(page, `${kind}/${width}/favorites`)
+        await capture(page, kind, width, 'favorites')
         await page.locator('.unit-card:visible').first().getByRole('button', { name: /Ver detalhes/ }).click()
         await view(page, 'detail')
         assert.equal(await page.locator('#portalBottomNav [aria-current="page"]').getAttribute('data-destination'), 'favorites', 'Favorite detail should retain its favorites navigation destination')

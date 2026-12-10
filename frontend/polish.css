@@ -48,24 +48,92 @@
     outline: 3px solid #1554b5;
     outline-offset: 4px;
 }
-body:not([data-portal-view="admin"]) .topbar,
-body:not([data-portal-view="admin"]) .portal-bottom-nav {
+body:not([data-portal-view="admin"]) .topbar {
     background: #ffffff;
 }
 body:not([data-portal-view="admin"]) .topbar {
     border-bottom-color: #dfe8f3;
     box-shadow: 0 2px 12px #17314f04;
 }
-body:not([data-portal-view="admin"]) .classic-health-hero {
-    background: linear-gradient(115deg, #124da8, #1554b5 70%, #165bb7);
+.classic-health-hero {
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 102% 0%, #3988d3 0%, transparent 58%),
+        linear-gradient(122deg, #103779 0%, #124b9f 61%, #1767b9 100%);
+    border: 1px solid #548ac059;
+    box-shadow: 0 10px 26px #153d7819;
+}
+.classic-health-hero::before,
+.classic-health-hero::after {
+    content: "";
+    position: absolute;
+    display: block;
+    pointer-events: none;
+    z-index: -1;
+}
+.classic-health-hero::before {
+    inset: auto -12% -95% auto;
+    width: clamp(260px, 78%, 680px);
+    height: 233%;
+    border-radius: 48%;
+    transform: rotate(-26deg);
+    background: linear-gradient(165deg, #b2e8ff38, #66bfff19 24%, #14397612 58%, #0a2e7922);
+    border: 1px solid #b1e7ff55;
+    box-shadow: inset 0 3px 15px #baebff24, 0 -9px 34px #5bbafd32;
+}
+.classic-health-hero::after {
+    inset: -40% -12% -24% 15%;
+    background: radial-gradient(ellipse at 81% 31%, #a9ddff39, transparent 58%);
+    animation: city-hero-glint 2.4s ease-out both;
+}
+@keyframes city-hero-glint {
+    from { opacity: .45; transform: translate3d(4%, -4%, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.city-wait-key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 15px;
+}
+.classic-health-hero .city-wait-chip,
+.classic-health-hero .city-wait-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 4px 9px;
+    border: 1px solid #b8ddff54;
+    border-radius: 99px;
+    background: #081e4a40;
+    color: #fff;
+    font: 600 12px/1.3 var(--health-font);
+    white-space: nowrap;
+}
+.classic-health-hero button.city-wait-chip,
+.classic-health-hero .city-wait-clear { min-height: 44px; cursor: pointer; }
+.classic-health-hero button.city-wait-chip:is([aria-pressed="true"], :hover) {
+    background: #092c64;
+    border-color: #d9f2ff;
+}
+.classic-health-hero .city-wait-clear { background: transparent; border-color: transparent; text-decoration: underline; }
+.city-wait-chip i { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; }
+.city-wait-chip[data-band="normal"] i { background: #67e6a1; }
+.city-wait-chip[data-band="lotado"] i { background: #ffdc64; }
+.city-wait-chip[data-band="critico"] i { background: #ff8d99; }
+@media (max-width: 420px) {
+    .classic-health-hero .city-wait-chip { font-size: 11px; padding-inline: 7px; gap: 5px; }
+    .city-wait-key { gap: 5px; }
 }
 body:not([data-portal-view="admin"]) .unit-card {
     border-color: #dce5f0;
     box-shadow: 0 6px 22px #17314f04;
 }
+#lista .ads-slot.vazio { display: none; }
 @supports ((backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px))) {
-    body:not([data-portal-view="admin"]) .topbar,
-    body:not([data-portal-view="admin"]) .portal-bottom-nav {
+    body:not([data-portal-view="admin"]) .topbar {
         background: #fffffff2;
         -webkit-backdrop-filter: blur(8px);
         backdrop-filter: blur(8px);
@@ -81,11 +149,11 @@ body:not([data-portal-view="admin"]) .unit-card {
 }
 @media (prefers-reduced-motion: reduce) {
     #conectaCities::before, #conectaCities::after { animation: none !important; }
+    .classic-health-hero::after { animation: none; }
     #conectaCities .city-tile { transition: none !important; transform: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
-    body:not([data-portal-view="admin"]) .topbar,
-    body:not([data-portal-view="admin"]) .portal-bottom-nav {
+    body:not([data-portal-view="admin"]) .topbar {
         background: #ffffff;
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
@@ -93,13 +161,14 @@ body:not([data-portal-view="admin"]) .unit-card {
 }
 @media (forced-colors: active) {
     #conectaCities { background: Canvas; color: CanvasText; }
-    #conectaCities::before, #conectaCities::after { display: none; }
+    #conectaCities::before, #conectaCities::after,
+    .classic-health-hero::before, .classic-health-hero::after { display: none; }
+    .classic-health-hero button.city-wait-chip[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
     #conectaCities .city-brand, #conectaCities .city-eyebrow,
     #conectaCities .city-tile, #conectaCities .city-tile svg { color: ButtonText; }
     #conectaCities .city-tile { background: ButtonFace; border-color: ButtonText; box-shadow: none; }
     #conectaCities .city-tile:focus-visible { outline-color: Highlight; }
     body:not([data-portal-view="admin"]) .topbar,
-    body:not([data-portal-view="admin"]) .portal-bottom-nav,
     body:not([data-portal-view="admin"]) .unit-card {
         background: Canvas;
         -webkit-backdrop-filter: none;
